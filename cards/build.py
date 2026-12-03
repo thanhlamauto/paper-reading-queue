@@ -62,8 +62,8 @@ def build_card(paper_id: int) -> None:
         log.exception("Could not read PDF for %s", paper.arxiv_id)
         return _fail(paper, f"Could not download or read the PDF: {exc}")
 
-    llm = get_llm()
     try:
+        llm = get_llm()
         card = with_retry(
             lambda: llm.complete_json(CARD_PROMPT, CARD_SCHEMA, pdf_text=page_marked_text(pages)),
             schema=CARD_SCHEMA,

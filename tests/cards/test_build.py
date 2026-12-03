@@ -108,3 +108,13 @@ def test_card_view_shows_page_links(client):
     assert "Multi-head attention" in html
     assert "p. 2" in html
     assert "B x N x 512" in html
+
+
+def test_missing_key_marks_failed_with_message(settings):
+    settings.LLM_BACKEND = "gemini"
+    settings.GEMINI_API_KEY = ""
+    paper = make_paper()
+    build_card(paper.pk)
+    paper.refresh_from_db()
+    assert paper.card_status == "failed"
+    assert "GEMINI_API_KEY" in paper.card_error
