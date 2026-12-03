@@ -1,2 +1,77 @@
-# paper-reading-queue
-Paper Reading Queue: SysAd course project
+# Paper Reading Queue
+
+A website that helps you get through many research papers. Every paper you queue gets a **card** (summary, components with tensor shapes, results tables, what each metric means, a short analysis, each line linked to its page). For the papers worth more time, it makes a narrated **explainer video**: *Detailed* (default, every component with its layer dimensions) or *High-level* (motivation and design).
+
+Course project for System Analysis and Design (IT3120E). Design brief: see the project's Claude Doc; build plan: [`docs/plans/2026-12-03-build-plan.md`](docs/plans/2026-12-03-build-plan.md).
+
+## What runs where
+
+| Part | Tech | Notes |
+| --- | --- | --- |
+| Website (MVC) | Django + HTMX templates | `accounts`, `papers`, `reading`, `cards`, `videos`, `feed` apps |
+| Background jobs | django-q2, database as broker | `python manage.py qcluster` |
+| AI model | Gemini API (free tier or AI Pro/Ultra credits), or Ollama | one `LLMService` interface in `llm/` |
+| Papers | arXiv API, PyMuPDF | open-access PDFs only |
+| Videos | Manim Community + Kokoro-82M voice + ffmpeg | CPU is enough; a 1-minute video renders in about 30 s on 4 cores |
+| Daily feed | sample posts, or the paid X API | `FEED_BACKEND=seed` by default |
+
+## Setup
+
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), and ffmpeg.
+
+```bash
+uv sync                      # website + tests
+uv sync --extra video        # + Manim and Kokoro for real videos
+cp .env.example .env         # then fill it in (never commit .env)
+uv run python manage.py migrate
+uv run python manage.py createsuperuser    # admin account for /admin
+```
+
+Linux only: Manim needs `sudo apt install libpango1.0-dev pkg-config` before `uv sync --extra video`. macOS and Windows get prebuilt wheels.
+
+### Gemini API key
+
+1. Open [Google AI Studio](https://aistudio.google.com/), create an API key.
+2. Google AI Pro / Ultra subscribers can claim monthly Cloud credits for the Gemini API in AI Studio ([guide](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio)). The free tier also works, with daily limits.
+3. Put it in `.env`: `GEMINI_API_KEY=...` and `LLM_BACKEND=gemini`.
+
+No key? Run a local model with [Ollama](https://ollama.com/) and set `LLM_BACKEND=ollama`.
+
+## Run it
+
+Two terminals:
+
+```bash
+uv run python manage.py runserver     # the website, http://127.0.0.1:8000
+uv run python manage.py qcluster      # the worker: builds cards and videos
+```
+
+Demo data (a `demo` reader with five ML papers queued; the password is printed once):
+
+```bash
+uv run python manage.py seed_demo            # queue papers; the worker builds cards
+uv run python manage.py seed_demo --now      # build the cards right here
+uv run python manage.py seed_demo --videos   # also pre-render Detailed videos (backup for the live demo)
+```
+
+Admin (`/admin`): retry failed video jobs, manage X accounts for the feed.
+
+## Tests
+
+```bash
+uv run pytest -m "not slow"   # fast, offline: fake AI model, silent voice
+uv run pytest                 # also runs the ffmpeg test
+```
+
+Tests never call the network: they use `LLM_BACKEND=fake` and fixtures in `tests/fixtures/`.
+
+## Settings (`.env`)
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `LLM_BACKEND` | `gemini` | `gemini`, `ollama` or `fake` |
+| `GEMINI_API_KEY` | empty | from AI Studio |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | any Gemini model your key can use |
+| `VOICE_BACKEND` | `kokoro` | `kokoro` (local voice) or `silent` (timed silence, no model download) |
+| `FEED_BACKEND` | `seed` | `seed` (sample posts) or `x` (paid X API, needs `X_BEARER_TOKEN`) |
+| `DATABASE_URL` | SQLite | e.g. `postgres://user:pass@localhost/paperqueue` |
