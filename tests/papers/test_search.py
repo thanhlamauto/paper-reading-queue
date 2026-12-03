@@ -66,8 +66,10 @@ def test_short_name_finds_the_well_cited_original():
     names = ["U-REPA", "AG-REPA", "REPA federated", "REPA-E", "REPA-G", "MG-REPA", "REPA works until", "MIDI-REPA", "REPA Russian", "Representation Alignment for Generation"]
     cites = [60, 3, 40, 291, 10, 0, 30, 1, 5, 979]
     papers = [_m(str(i), t, citations=c) for i, (t, c) in enumerate(zip(names, cites))]
-    _, score = search_service.merge([papers])
-    ranked = search_service.order(papers, score, "relevance", set())
+    # OpenAlex also lists the follow-ups (not the original) near the top, as it did on the live site.
+    openalex_list = [_m("3", sources=("OpenAlex",)), _m("0", sources=("OpenAlex",)), _m("6", sources=("OpenAlex",))]
+    merged, score = search_service.merge([papers, openalex_list])
+    ranked = search_service.order(merged, score, "relevance", set())
     assert ranked[0].title == "Representation Alignment for Generation"
 
 

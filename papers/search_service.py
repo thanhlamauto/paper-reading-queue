@@ -34,13 +34,15 @@ def since_date(key: str, today: date | None = None) -> date | None:
 def merge(lists: list[list[PaperMeta]]) -> tuple[list[PaperMeta], dict[str, float]]:
     """One entry per arXiv id. arXiv's own details win; citations come from whoever has them.
 
-    Also returns a reciprocal-rank-fusion score per paper: found high up by several engines = more relevant.
+    Also returns a rank score per paper: its best rank in any engine, plus a small bonus for each extra
+    engine that found it. (Summing ranks let follow-up papers that every engine lists outrank the original.)
     """
     merged: dict[str, PaperMeta] = {}
     score: dict[str, float] = {}
     for metas in lists:
         for rank, m in enumerate(metas):
-            score[m.arxiv_id] = score.get(m.arxiv_id, 0.0) + 1.0 / (60 + rank)
+            r = 1.0 / (60 + rank)
+            score[m.arxiv_id] = max(score[m.arxiv_id], r) + 0.002 if m.arxiv_id in score else r
             have = merged.get(m.arxiv_id)
             if have is None:
                 merged[m.arxiv_id] = m
@@ -88,7 +90,7 @@ def _order(papers: list[PaperMeta], score: dict[str, float], sort: str, fields: 
         boost = 0.004 * sum(1 for f in fields if f in text)  # the reader's fields nudge, never dominate
         # Well-cited papers rise: a short name like "REPA" matches the original and its many follow-ups,
         # and the original is usually the one the reader means.
-        cited = 0.003 * math.log1p(m.citations or 0)
+        cited = 0.005 * math.log1p(m.citations or 0)
         return score[m.arxiv_id] + boost + cited
 
     return sorted(papers, key=relevance, reverse=True)
