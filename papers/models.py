@@ -33,6 +33,10 @@ class Paper(models.Model):
     card_error = models.TextField(blank=True)
     # {"summary": [...], "motivation": [...], "analysis": [...]}, each item {"text", "source_page"}
     summary = models.JSONField(null=True, blank=True)
+    # A picture of the paper's main figure, shown on the explore page.
+    thumbnail = models.FileField(upload_to="thumbs/", null=True, blank=True)
+    # Papers this one builds on, from Semantic Scholar: [{"arxiv_id", "title", "year", "citations"}]
+    related = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -40,6 +44,14 @@ class Paper(models.Model):
 
     def __str__(self) -> str:
         return f"{self.arxiv_id}: {self.title}"
+
+    @property
+    def headline(self) -> str:
+        """First sentence of the card's summary, or the start of the abstract."""
+        items = (self.summary or {}).get("summary") or []
+        if items:
+            return items[0]["text"]
+        return self.abstract[:220] + ("…" if len(self.abstract) > 220 else "")
 
     @property
     def abs_url(self) -> str:

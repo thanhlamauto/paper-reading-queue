@@ -6,7 +6,7 @@
   {% if item %}<div class="status-box" id="status-{{ item.pk }}">{% include "reading/_status.html" %}</div>{% endif %}
 </div>
 <nav class="tabs" aria-label="Paper sections">
-  <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == 'card' %} aria-current="page"{% endif %}>Card</a>
+  <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == 'card' %} aria-current="page"{% endif %}>Overview</a>
   <a href="{% url 'cards:results' paper.arxiv_id %}"{% if tab == 'results' %} aria-current="page"{% endif %}>Results</a>
   <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Videos</a>
 </nav>

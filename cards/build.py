@@ -7,7 +7,7 @@ from django.db import transaction
 from llm.base import LLMError
 from llm.factory import get_llm
 from llm.retry import with_retry
-from papers import pdf_text
+from papers import pdf_text, thumbnail
 from papers.models import Component, Metric, Paper, ResultTable
 from papers.sources import arxiv
 
@@ -24,6 +24,24 @@ def _with_page(items: list[dict], page_count: int) -> list[dict]:
         if isinstance(page, int) and 1 <= page <= page_count:
             kept.append(item)
     return kept
+
+
+def _overview(sections: list[dict], page_count: int) -> list[dict]:
+    kept = []
+    for sec in sections or []:
+        paragraphs = _with_page(sec.get("paragraphs") or [], page_count)
+        if sec.get("heading") and paragraphs:
+            kept.append({"heading": sec["heading"], "paragraphs": paragraphs})
+    return kept
+
+
+def _save_thumbnail(paper: Paper) -> None:
+    if paper.thumbnail:
+        return
+    try:
+        paper.thumbnail.save(f"{paper.arxiv_id}.png", ContentFile(thumbnail.render(paper.pdf_file.path)), save=False)
+    except Exception:  # a picture is nice to have; never fail the card for it
+        log.exception("Could not make a thumbnail for %s", paper.arxiv_id)
 
 
 def _fail(paper: Paper, message: str) -> None:
@@ -69,6 +87,8 @@ def build_card(paper_id: int) -> None:
         for m in _with_page(card["metrics"], n):
             Metric.objects.create(paper=paper, name=m["name"], higher_is_better=m.get("higher_is_better"), explanation=m["explanation"], source_page=m["source_page"])
         paper.summary = {key: _with_page(card[key], n) for key in ("summary", "motivation", "analysis")}
+        paper.summary["overview"] = _overview(card.get("overview"), n)
+        _save_thumbnail(paper)
         paper.page_count = n
         paper.card_status = "ready"
         paper.card_error = ""

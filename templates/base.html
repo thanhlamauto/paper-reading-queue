@@ -19,6 +19,7 @@
         {% if user.is_authenticated %}
           <a href="{% url 'reading:list' %}"{% if p == '/queue/' %} aria-current="page"{% endif %}>My queue</a>
         {% endif %}
+        <a href="{% url 'explore' %}"{% if p == '/explore/' %} aria-current="page"{% endif %}>Explore</a>
         <a href="{% url 'papers:search' %}"{% if p == '/search/' %} aria-current="page"{% endif %}>Find papers</a>
         {% if user.is_authenticated %}
           <a href="{% url 'feed:today' %}"{% if p == '/feed/' %} aria-current="page"{% endif %}>Feed</a>
@@ -32,9 +33,10 @@
       </nav>
     </div>
   </header>
-  <main>
+  <main{% block main_class %}{% endblock %}>
     {% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
+{% block scripts %}{% endblock %}
 </body>
 </html>

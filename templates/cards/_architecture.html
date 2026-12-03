@@ -1,0 +1,19 @@
+<figure class="arch" id="architecture">
+  <figcaption><h2>Architecture, in data-flow order</h2><p class="muted small">The tensor shape between blocks is what flows from one to the next.</p></figcaption>
+  {% if paper.components.all %}
+  <ol class="pipeline">
+    {% for c in paper.components.all %}
+    <li>
+      <span class="node" aria-hidden="true"></span>
+      {% if forloop.first %}{% if c.input_shape %}<span class="shape" title="Input shape">{{ c.input_shape }}</span>{% endif %}{% endif %}
+      <div class="block">
+        <h3>{{ c.name }}</h3>
+        <p>{{ c.description }}{% include "cards/_cite.html" with page=c.source_page %}</p>
+      </div>
+      {% if c.output_shape %}<span class="shape" title="Output shape">{{ c.output_shape }}</span>{% else %}<span class="shape missing">Shape not stated</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="small"><a href="{% url 'videos:paper' paper.arxiv_id %}">Watch it explained, layer by layer</a></p>
+  {% else %}<p class="muted">No components were found in this paper.</p>{% endif %}
+</figure>

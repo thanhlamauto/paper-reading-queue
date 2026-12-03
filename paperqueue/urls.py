@@ -4,11 +4,13 @@ from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from papers.views import explore
+
 
 def home(request):
     if request.user.is_authenticated:
         return redirect("reading:list")
-    return redirect("papers:search")
+    return redirect("explore")
 
 
 urlpatterns = [
@@ -16,6 +18,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/", include("accounts.urls")),
+    path("explore/", explore, name="explore"),
     path("search/", include("papers.urls")),
     path("queue/", include("reading.urls")),
     path("papers/", include("cards.urls")),

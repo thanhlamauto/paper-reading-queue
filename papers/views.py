@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from reading.models import QueueItem
 from reading.service import add_to_queue
 
+from .models import Paper
 from .ranking import rank_papers
 from .sources import arxiv
 
@@ -49,3 +50,12 @@ def import_paper(request):
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
         return redirect(nxt)
     return redirect("reading:list")
+
+
+def explore(request):
+    """Papers that already have a card, newest first, with a picture of their main figure."""
+    papers = Paper.objects.filter(card_status="ready").order_by("-created_at")[:60]
+    queued = set()
+    if request.user.is_authenticated:
+        queued = set(QueueItem.objects.filter(user=request.user).values_list("paper__arxiv_id", flat=True))
+    return render(request, "papers/explore.html", {"papers": papers, "queued": queued})

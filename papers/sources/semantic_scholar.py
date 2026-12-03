@@ -32,3 +32,31 @@ def search(query: str, limit: int = 20) -> list[PaperMeta]:
     r = httpx.get(API, params=params, timeout=30)
     r.raise_for_status()
     return parse(r.json())
+
+
+GRAPH = "https://api.semanticscholar.org/graph/v1/paper"
+
+
+def parse_references(data: dict, limit: int = 8) -> list[dict]:
+    """Earlier papers this one cites that are on arXiv, most cited first."""
+    refs = []
+    for row in data.get("data", []):
+        cited = row.get("citedPaper") or {}
+        arxiv_id = (cited.get("externalIds") or {}).get("ArXiv")
+        if not arxiv_id or not cited.get("title"):
+            continue
+        refs.append({
+            "arxiv_id": arxiv_id,
+            "title": cited["title"],
+            "year": cited.get("year"),
+            "citations": cited.get("citationCount") or 0,
+        })
+    refs.sort(key=lambda r: r["citations"], reverse=True)
+    return refs[:limit]
+
+
+def references(arxiv_id: str, limit: int = 8) -> list[dict]:
+    params = {"fields": "title,year,externalIds,citationCount", "limit": 200}
+    r = httpx.get(f"{GRAPH}/arXiv:{arxiv_id}/references", params=params, timeout=15)
+    r.raise_for_status()
+    return parse_references(r.json(), limit)

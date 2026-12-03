@@ -1,0 +1,9 @@
+<div class="qa">
+  <p class="q">{{ q.text }}</p>
+  {% if q.error %}<p class="a bad">{{ q.error }}</p>
+  {% else %}
+  <div class="a{% if not q.found_in_paper %} not-found{% endif %}">
+    {% for p in q.answer %}<p>{{ p.text }}{% include "cards/_cite.html" with page=p.source_page %}</p>{% endfor %}
+  </div>
+  {% endif %}
+</div>
