@@ -1,4 +1,4 @@
-/* Paper Reading Queue. One bold element: the architecture pipeline on the paper card,
+/* Layerwise. One bold element: the architecture pipeline on the paper card,
    where tensor shapes ride the line between blocks. Everything else stays quiet. */
 :root {
   --paper: #f4f6f8;

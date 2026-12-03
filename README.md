@@ -1,4 +1,4 @@
-# Paper Reading Queue
+# Layerwise
 
 A website that helps you get through many research papers. Every paper you queue gets a **card** (summary, components with tensor shapes, results tables, what each metric means, a short analysis, each line linked to its page). For the papers worth more time, it makes a narrated **explainer video**: *Detailed* (default, every component with its layer dimensions) or *High-level* (motivation and design).
 

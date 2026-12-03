@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Feed · Paper Reading Queue{% endblock %}
+{% block title %}Feed · Layerwise{% endblock %}
 {% block content %}
 <h1>Today's feed</h1>
 <p class="lede">{% if fields %}Posts about {{ fields|join:", " }} come first.{% else %}<a href="{% url 'accounts:profile' %}">Add your research fields</a> to see the posts you care about first.{% endif %}</p>
