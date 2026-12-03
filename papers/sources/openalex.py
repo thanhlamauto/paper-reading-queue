@@ -8,6 +8,7 @@ from papers.models import PaperMeta
 
 API = "https://api.openalex.org/works"
 ARXIV_SOURCE = "S4306400194"  # OpenAlex's id for arXiv
+ML_SUBFIELDS = "1702|1707"  # OpenAlex subfields: Artificial Intelligence; Computer Vision and Pattern Recognition
 SORTS = {"newest": "publication_date:desc", "cited": "cited_by_count:desc"}
 
 
@@ -50,8 +51,11 @@ def parse(data: dict) -> list[PaperMeta]:
     return metas
 
 
-def search(query: str, per_page: int = 25, *, sort: str = "relevance", since: date | None = None, page: int = 1) -> list[PaperMeta]:
+def search(query: str, per_page: int = 25, *, sort: str = "relevance", since: date | None = None, page: int = 1,
+           ml_only: bool = True) -> list[PaperMeta]:
     filters = [f"title_and_abstract.search:{query.replace(',', ' ')}", f"locations.source.id:{ARXIV_SOURCE}"]
+    if ml_only:
+        filters.append(f"primary_topic.subfield.id:{ML_SUBFIELDS}")
     if since:
         filters.append(f"from_publication_date:{since:%Y-%m-%d}")
     params = {

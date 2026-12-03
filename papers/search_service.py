@@ -104,7 +104,7 @@ def search(query: str, *, sort: str = "relevance", since: str = "", ml_only: boo
     calls = {
         "arXiv": lambda: arxiv.search(query, PER_SOURCE, sort=sort, since=after, ml_only=ml_only, start=(page - 1) * PER_SOURCE),
         "Semantic Scholar": lambda: semantic_scholar.search(query, PER_SOURCE, since=after, ml_only=ml_only, offset=(page - 1) * PER_SOURCE),
-        "OpenAlex": lambda: openalex.search(query, PER_SOURCE, sort=sort, since=after, page=page),
+        "OpenAlex": lambda: openalex.search(query, PER_SOURCE, sort=sort, since=after, page=page, ml_only=ml_only),
     }
     result = SearchResult()
     found = []
