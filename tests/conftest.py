@@ -8,3 +8,12 @@ def _offline_settings(settings, tmp_path):
     settings.GEMINI_API_KEY = ""
     settings.FEED_BACKEND = "seed"
     settings.MEDIA_ROOT = tmp_path / "media"
+
+
+@pytest.fixture(autouse=True)
+def _reset_fake_llm():
+    from llm.fake import FakeLLM
+
+    FakeLLM.reset()
+    yield
+    FakeLLM.reset()
