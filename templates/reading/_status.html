@@ -1,5 +1,5 @@
-<form hx-post="{% url 'reading:set_status' item.pk %}" hx-target="#status-{{ item.pk }}" hx-trigger="change" style="margin:0">
-  <select name="status" aria-label="Status">
+<form hx-post="{% url 'reading:set_status' item.pk %}" hx-target="#status-{{ item.pk }}" hx-trigger="change">
+  <select name="status" aria-label="Reading status for {{ item.paper.title }}">
     {% for key, label in statuses %}<option value="{{ key }}"{% if item.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
 </form>

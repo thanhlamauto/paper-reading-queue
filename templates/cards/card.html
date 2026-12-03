@@ -1,17 +1,34 @@
 {% extends "base.html" %}
+{% block title %}{{ paper.title }} · Paper Reading Queue{% endblock %}
 {% block content %}
 {% include "cards/_header.html" %}
 {% if paper.card_status == "ready" %}
-<section><h3>Summary</h3>
-  <ul>{% for it in s.summary %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul></section>
-<section><h3>Why this paper</h3>
-  <ul>{% for it in s.motivation %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul></section>
-<section><h3>Components</h3>
-  {% if paper.components.all %}
-  <table><thead><tr><th>Block</th><th>Input</th><th>Output</th><th>What it does</th></tr></thead><tbody>
-  {% for c in paper.components.all %}<tr><td><strong>{{ c.name }}</strong></td><td><code>{{ c.input_shape|default:"—" }}</code></td><td><code>{{ c.output_shape|default:"—" }}</code></td><td>{{ c.description }}<span class="page-ref">p. {{ c.source_page }}</span></td></tr>{% endfor %}
-  </tbody></table>
-  {% else %}<p class="muted">No components were identified.</p>{% endif %}
-</section>
-{% elif paper.card_status == "none" %}<p>{{ paper.abstract }}</p>{% endif %}
+<div class="card-grid">
+  <div class="prose">
+    <h2>What it does</h2>
+    <ul>{% for it in s.summary %}<li>{{ it.text }}<a class="page-ref" href="{{ paper.abs_url }}" title="Page {{ it.source_page }} of the PDF">p. {{ it.source_page }}</a></li>{% endfor %}</ul>
+    <h2>Why it matters</h2>
+    <ul>{% for it in s.motivation %}<li>{{ it.text }}<a class="page-ref" href="{{ paper.abs_url }}" title="Page {{ it.source_page }} of the PDF">p. {{ it.source_page }}</a></li>{% endfor %}</ul>
+    <p class="small muted">Every line links to the page of the paper it comes from.</p>
+  </div>
+  <aside class="side">
+    <h2>Architecture, in data-flow order</h2>
+    {% if paper.components.all %}
+    <ol class="pipeline">
+      {% for c in paper.components.all %}
+      <li>
+        <span class="node" aria-hidden="true"></span>
+        {% if forloop.first %}{% if c.input_shape %}<span class="shape" title="Input shape">{{ c.input_shape }}</span>{% endif %}{% endif %}
+        <div class="block">
+          <h3>{{ c.name }}</h3>
+          <p>{{ c.description }}<span class="page-ref">p. {{ c.source_page }}</span></p>
+        </div>
+        {% if c.output_shape %}<span class="shape" title="Output shape">{{ c.output_shape }}</span>{% else %}<span class="shape missing">Shape not stated</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted">No components were found in this paper.</p>{% endif %}
+  </aside>
+</div>
+{% elif paper.card_status == "none" %}<p class="abstract">{{ paper.abstract }}</p>{% endif %}
 {% endblock %}

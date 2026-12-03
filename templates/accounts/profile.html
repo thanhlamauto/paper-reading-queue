@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% block title %}Your fields · Paper Reading Queue{% endblock %}
 {% block content %}
-<h2>Your expertise</h2>
-<p class="muted">Search results and the daily feed put papers in these fields first.</p>
-<form method="post">{% csrf_token %}
+<h1>Your research fields</h1>
+<p class="lede">Search results and the daily feed put papers in these fields first.</p>
+<form method="post" class="panel" style="max-width:620px">{% csrf_token %}
   {{ formset.management_form }}
   {% for form in formset %}
-    <div class="grid">{{ form.field }}{{ form.level }}</div>
+    <div class="interest-row">{{ form.field }}{{ form.level }}</div>
   {% endfor %}
-  <button>Save</button>
+  <button>Save fields</button>
 </form>
 {% endblock %}

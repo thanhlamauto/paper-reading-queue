@@ -1,11 +1,16 @@
 <div id="job-{{ job.pk }}"{% if job.state != "ready" and job.state != "failed" %} hx-get="{% url 'videos:status' job.pk %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
   {% if job.state == "ready" %}
-    <p>The video is ready. <a href="{% url 'videos:paper' job.paper.arxiv_id %}">Watch it</a>.</p>
+    <p>The video is ready. <a href="{% url 'videos:paper' job.paper.arxiv_id %}">Watch it</a></p>
   {% elif job.state == "failed" %}
-    <p>The video could not be made: {{ job.error }}</p>
-    <form method="post" action="{% url 'videos:retry' job.pk %}">{% csrf_token %}<button class="secondary">Try again</button></form>
+    <div class="notice bad"><p>The video could not be made: {{ job.error }}</p>
+    <form method="post" action="{% url 'videos:retry' job.pk %}">{% csrf_token %}<button>Try again</button></form></div>
   {% else %}
-    <p aria-busy="true">{{ job.get_state_display }}…</p>
-    <progress value="{% if job.state == 'queued' %}0{% elif job.state == 'scripting' %}1{% elif job.state == 'voicing' %}2{% else %}3{% endif %}" max="4"></progress>
+    <p class="busy" role="status">{{ job.get_state_display }}</p>
+    <ol class="steps" aria-label="Progress">
+      <li class="{% if job.state == 'queued' %}now{% else %}done{% endif %}">Queued</li>
+      <li class="{% if job.state == 'scripting' %}now{% elif job.state == 'voicing' or job.state == 'rendering' %}done{% endif %}">Script</li>
+      <li class="{% if job.state == 'voicing' %}now{% elif job.state == 'rendering' %}done{% endif %}">Narration</li>
+      <li class="{% if job.state == 'rendering' %}now{% endif %}">Animation</li>
+    </ol>
   {% endif %}
 </div>

@@ -1,16 +1,18 @@
-<hgroup>
-  <h2>{{ paper.title }}</h2>
-  <p class="muted">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} et al.{% endif %} · <a href="{{ paper.abs_url }}" target="_blank" rel="noopener">arXiv {{ paper.arxiv_id }}</a></p>
-</hgroup>
-{% if item %}<div id="status-{{ item.pk }}">{% include "reading/_status.html" %}</div>{% endif %}
-<nav class="tabs">
+<div class="paper-head">
+  <div>
+    <h1>{{ paper.title }}</h1>
+    <p class="byline">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} and others{% endif %}{% if paper.published %}, {{ paper.published|date:"Y" }}{% endif %}. <a href="{{ paper.abs_url }}" target="_blank" rel="noopener">arXiv {{ paper.arxiv_id }}</a></p>
+  </div>
+  {% if item %}<div class="status-box" id="status-{{ item.pk }}">{% include "reading/_status.html" %}</div>{% endif %}
+</div>
+<nav class="tabs" aria-label="Paper sections">
   <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == 'card' %} aria-current="page"{% endif %}>Card</a>
   <a href="{% url 'cards:results' paper.arxiv_id %}"{% if tab == 'results' %} aria-current="page"{% endif %}>Results</a>
-  <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Video</a>
+  <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Videos</a>
 </nav>
 {% if paper.card_status == "pending" %}
-  <article aria-busy="true">The card is being built. Refresh in a minute.</article>
+  <div class="notice busy" role="status">Reading the paper and building its card. This takes about a minute; refresh to see it.</div>
 {% elif paper.card_status == "failed" %}
-  <article><p>The card could not be built: {{ paper.card_error }}</p>
-  {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Try again</button></form>{% endif %}</article>
+  <div class="notice bad"><p>The card could not be built: {{ paper.card_error }}</p>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Try again</button></form>{% endif %}</div>
 {% endif %}

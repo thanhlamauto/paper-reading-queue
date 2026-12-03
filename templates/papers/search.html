@@ -1,35 +1,43 @@
 {% extends "base.html" %}
+{% block title %}Find papers · Paper Reading Queue{% endblock %}
 {% block content %}
-<h2>Find papers</h2>
-<form method="get" role="search">
-  <input type="search" name="q" value="{{ q }}" placeholder="e.g. diffusion transformer, LoRA, vision language model">
-  <button>Search arXiv</button>
+<h1>Find papers</h1>
+<p class="lede">Search arXiv. Papers in your fields come first.</p>
+<form method="get" role="search" class="searchbar" action="{% url 'papers:search' %}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Diffusion transformers, LoRA, vision-language models…" aria-label="Search arXiv" autofocus>
+  <button>Search</button>
 </form>
 {% if user.is_authenticated %}
-<details{% if import_error %} open{% endif %}>
-  <summary>Add a paper by arXiv link</summary>
+<details class="import"{% if import_error %} open{% endif %}>
+  <summary>Already have a paper? Add it by its arXiv link</summary>
   <form method="post" action="{% url 'papers:import' %}">{% csrf_token %}
-    <input name="arxiv" value="{{ import_value|default:'' }}" placeholder="https://arxiv.org/abs/1706.03762" {% if import_error %}aria-invalid="true"{% endif %}>
-    {% if import_error %}<small>{{ import_error }}</small>{% endif %}
+    <input name="arxiv" value="{{ import_value|default:'' }}" placeholder="https://arxiv.org/abs/1706.03762" aria-label="arXiv link or id" {% if import_error %}aria-invalid="true" aria-describedby="import-error"{% endif %}>
     <button>Add to queue</button>
   </form>
+  {% if import_error %}<p class="errorlist" id="import-error">{{ import_error }}</p>{% endif %}
 </details>
 {% endif %}
-{% if error %}<article>{{ error }}</article>{% endif %}
+{% if error %}<div class="notice bad"><p>{{ error }}</p></div>{% endif %}
+{% if results %}
+<ul class="results">
 {% for p in results %}
-  <article>
-    <header><strong>{{ p.title }}</strong><br><span class="muted">{{ p.authors|slice:":3"|join:", " }}{% if p.authors|length > 3 %} et al.{% endif %} · {{ p.published|date:"Y" }} · {{ p.arxiv_id }}</span></header>
-    <p>{{ p.abstract|truncatewords:60 }}</p>
-    <footer>
-      <a href="https://arxiv.org/abs/{{ p.arxiv_id }}" target="_blank" rel="noopener">arXiv</a>
+  <li class="result">
+    <h3><a href="https://arxiv.org/abs/{{ p.arxiv_id }}" target="_blank" rel="noopener">{{ p.title }}</a></h3>
+    <div class="meta">{{ p.authors|slice:":3"|join:", " }}{% if p.authors|length > 3 %} and others{% endif %}{% if p.published %}, {{ p.published|date:"Y" }}{% endif %}</div>
+    <p>{{ p.abstract|truncatewords:55 }}</p>
+    <div class="actions">
       {% if user.is_authenticated %}
-        {% if p.arxiv_id in queued %}<span class="status">In your queue</span>{% else %}
-        <form method="post" action="{% url 'papers:import' %}" style="display:inline">{% csrf_token %}
+        {% if p.arxiv_id in queued %}<span class="chip ready">In your queue</span>{% else %}
+        <form method="post" action="{% url 'papers:import' %}">{% csrf_token %}
           <input type="hidden" name="arxiv" value="{{ p.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <button class="outline" style="padding:.2em .8em">Add to queue</button>
+          <button class="quiet">Add to queue</button>
         </form>{% endif %}
-      {% else %}<a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to queue it</a>{% endif %}
-    </footer>
-  </article>
-{% empty %}{% if q and not error %}<p>No papers found for “{{ q }}”.</p>{% endif %}{% endfor %}
+      {% else %}<a class="button quiet" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to add</a>{% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% elif q and not error %}
+  <div class="empty"><strong>No papers found for “{{ q }}”.</strong>Try fewer or broader words.</div>
+{% endif %}
 {% endblock %}
