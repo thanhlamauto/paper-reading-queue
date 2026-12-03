@@ -1,7 +1,9 @@
 """Semantic Scholar search, used as a second source. Keeps only papers that have an arXiv id."""
+import time
 from datetime import date
 
 import httpx
+from django.conf import settings
 
 from papers.models import PaperMeta
 
@@ -47,7 +49,11 @@ def search(query: str, limit: int = 25, *, since: date | None = None, ml_only: b
         params["publicationDateOrYear"] = f"{since:%Y-%m-%d}:"
     if ml_only:
         params["fieldsOfStudy"] = "Computer Science"
-    r = httpx.get(API, params=params, timeout=20)
+    headers = {"x-api-key": settings.SEMANTIC_SCHOLAR_API_KEY} if settings.SEMANTIC_SCHOLAR_API_KEY else {}
+    r = httpx.get(API, params=params, headers=headers, timeout=20)
+    if r.status_code == 429:  # the keyless pool is shared by everyone; one short wait often clears it
+        time.sleep(1.5)
+        r = httpx.get(API, params=params, headers=headers, timeout=20)
     r.raise_for_status()
     return parse(r.json())
 

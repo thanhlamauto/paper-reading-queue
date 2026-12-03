@@ -86,7 +86,7 @@ def search(query: str, *, sort: str = "relevance", since: str = "", ml_only: boo
             try:
                 found.append(fut.result())
             except (httpx.HTTPError, ValueError, KeyError) as exc:
-                log.warning("Search source %s failed: %s", name, exc)
+                log.warning("Search source %s failed: %r", name, exc)
                 result.failed.append(name)
     papers, score = merge(found)
     if after:

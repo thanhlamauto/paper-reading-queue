@@ -99,4 +99,5 @@ Tests never call the network: they use `LLM_BACKEND=fake` and fixtures in `tests
 | `VOICE_BACKEND` | `kokoro` | `kokoro` (local voice) or `silent` (timed silence, no model download) |
 | `FEED_BACKEND` | `seed` | `seed` (sample posts) or `x` (paid X API, needs `X_BEARER_TOKEN`) |
 | `OPENALEX_API_KEY` | empty | Optional free key for OpenAlex search; works without one for light use |
+| `SEMANTIC_SCHOLAR_API_KEY` | empty | Optional free key; without it Semantic Scholar is often rate-limited and search uses the other two engines |
 | `DATABASE_URL` | SQLite | e.g. `postgres://user:pass@localhost/paperqueue` |
