@@ -1,0 +1,11 @@
+<div id="job-{{ job.pk }}"{% if job.state != "ready" and job.state != "failed" %} hx-get="{% url 'videos:status' job.pk %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {% if job.state == "ready" %}
+    <p>The video is ready. <a href="{% url 'videos:paper' job.paper.arxiv_id %}">Watch it</a>.</p>
+  {% elif job.state == "failed" %}
+    <p>The video could not be made: {{ job.error }}</p>
+    <form method="post" action="{% url 'videos:retry' job.pk %}">{% csrf_token %}<button class="secondary">Try again</button></form>
+  {% else %}
+    <p aria-busy="true">{{ job.get_state_display }}…</p>
+    <progress value="{% if job.state == 'queued' %}0{% elif job.state == 'scripting' %}1{% elif job.state == 'voicing' %}2{% else %}3{% endif %}" max="4"></progress>
+  {% endif %}
+</div>

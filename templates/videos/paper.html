@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "cards/_header.html" %}
+{% for m in modes %}
+<article>
+  <header><strong>{{ m.label }}</strong></header>
+  {% if m.video %}
+    <div class="grid">
+      <video controls preload="metadata" src="{{ m.video.mp4.url }}" id="player-{{ m.key }}" style="width:100%">
+        {% if m.video.subtitles %}<track kind="captions" src="{{ m.video.subtitles.url }}" srclang="en" label="English" default>{% endif %}
+      </video>
+    </div>
+    <p class="muted">Jump to:
+      {% for c in m.video.chapters %}<a href="#" onclick="var v=document.getElementById('player-{{ m.key }}');v.currentTime={{ c.start_s }};v.play();return false;">{{ c.title }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
+  {% elif m.job and m.job.state != "ready" %}
+    {% include "videos/_job_status.html" with job=m.job %}
+  {% elif user.is_authenticated %}
+    {% if paper.card_status == "ready" %}
+      <form method="post" action="{% url 'videos:request' paper.arxiv_id %}">{% csrf_token %}
+        <input type="hidden" name="mode" value="{{ m.key }}"><button>Make this video</button>
+      </form>
+      <small class="muted">Takes a few minutes. You can leave this page; the video is saved for everyone who queues this paper.</small>
+    {% else %}<p class="muted">Available once the paper card is ready.</p>{% endif %}
+  {% else %}<p class="muted"><a href="{% url 'login' %}">Log in</a> to make this video.</p>{% endif %}
+</article>
+{% endfor %}
+{% endblock %}

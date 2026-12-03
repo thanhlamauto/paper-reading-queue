@@ -2092,7 +2092,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "kokoro", marker = "extra == 'video'", specifier = ">=0.9" },
-    { name = "manim", marker = "extra == 'video'", specifier = ">=0.18" },
+    { name = "manim", marker = "extra == 'video'", specifier = ">=0.19" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pymupdf", specifier = ">=1.24" },
     { name = "soundfile", marker = "extra == 'video'", specifier = ">=0.12" },
