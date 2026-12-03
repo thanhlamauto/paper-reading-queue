@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Today's feed</h2>
+<p class="muted">{% if fields %}Posts about {{ fields|join:", " }} come first.{% else %}<a href="{% url 'accounts:profile' %}">Add your fields</a> to put the posts you care about first.{% endif %}</p>
+{% for p in posts %}
+<article>
+  <header><strong>@{{ p.source.handle }}</strong> <span class="muted">· {{ p.source.field }} · {{ p.posted_at|date:"M j, H:i" }}</span></header>
+  <p>{{ p.text|urlize }}</p>
+  {% if p.arxiv_id %}<footer>
+    {% if p.arxiv_id in queued %}<span class="status">In your queue</span>{% else %}
+    <form method="post" action="{% url 'papers:import' %}" style="display:inline">{% csrf_token %}
+      <input type="hidden" name="arxiv" value="{{ p.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="outline" style="padding:.2em .8em">Add {{ p.arxiv_id }} to queue</button>
+    </form>{% endif %}
+  </footer>{% endif %}
+</article>
+{% empty %}<p>No posts yet. An admin runs <code>python manage.py fetch_feed</code> once a day.</p>{% endfor %}
+{% endblock %}
