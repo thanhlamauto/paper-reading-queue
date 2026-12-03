@@ -14,6 +14,7 @@ env = environ.Env(
     OLLAMA_MODEL=(str, "qwen2.5:7b"),
     FEED_BACKEND=(str, "seed"),
     X_BEARER_TOKEN=(str, ""),
+    OPENALEX_API_KEY=(str, ""),
     VOICE_BACKEND=(str, "kokoro"),
     KOKORO_VOICE=(str, "af_heart"),
 )
@@ -109,5 +110,7 @@ KOKORO_VOICE = env("KOKORO_VOICE")
 # Feed: "seed" uses feed/fixtures/seed_posts.json, "x" calls the paid X API
 FEED_BACKEND = env("FEED_BACKEND")
 X_BEARER_TOKEN = env("X_BEARER_TOKEN")
+# Optional: OpenAlex works without a key, but a free key raises the daily budget 10x.
+OPENALEX_API_KEY = env("OPENALEX_API_KEY")
 
 from .q import Q_CLUSTER  # noqa: E402,F401

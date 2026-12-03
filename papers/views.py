@@ -9,7 +9,7 @@ from reading.models import QueueItem
 from reading.service import add_to_queue
 
 from .models import Paper
-from .ranking import rank_papers
+from . import search_service
 from .sources import arxiv
 
 
@@ -21,16 +21,33 @@ def _profile_fields(user) -> set[str]:
 
 def search(request):
     q = request.GET.get("q", "").strip()
-    results, error = [], ""
+    sort = request.GET.get("sort", "relevance")
+    since = request.GET.get("since", "")
+    # The box is ticked by default; an unticked box sends nothing, so look for the form's own marker.
+    ml_only = "ml" in request.GET or "sent" not in request.GET
+    try:
+        page = max(1, int(request.GET.get("page", 1)))
+    except ValueError:
+        page = 1
+    found, error = None, ""
     if q:
-        try:
-            results = rank_papers(arxiv.search(q, max_results=20), _profile_fields(request.user))
-        except httpx.HTTPError:
-            error = "arXiv could not be reached. Try again in a minute."
+        found = search_service.search(q, sort=sort, since=since, ml_only=ml_only, page=page, fields=_profile_fields(request.user))
+        if len(found.failed) == 3:
+            error = "None of the search engines could be reached. Try again in a minute."
     queued = set()
     if request.user.is_authenticated:
         queued = set(QueueItem.objects.filter(user=request.user).values_list("paper__arxiv_id", flat=True))
-    return render(request, "papers/search.html", {"q": q, "results": results, "error": error, "queued": queued})
+    results = found.papers if found else []
+    ready = set(Paper.objects.filter(arxiv_id__in=[m.arxiv_id for m in results], card_status="ready").values_list("arxiv_id", flat=True))
+    params = request.GET.copy()
+    params["page"] = page + 1
+    return render(request, "papers/search.html", {
+        "q": q, "results": results, "error": error, "queued": queued, "ready": ready,
+        "failed": found.failed if found and not error else [],
+        "sort": sort, "since": since, "ml_only": ml_only, "page": page, "next_query": params.urlencode(),
+        "sorts": [("relevance", "Most relevant"), ("newest", "Newest first"), ("cited", "Most cited")],
+        "periods": [("", "Any time"), ("week", "Past week"), ("month", "Past month"), ("year", "Past year"), ("3years", "Past 3 years")],
+    })
 
 
 @login_required

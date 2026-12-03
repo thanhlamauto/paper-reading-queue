@@ -79,6 +79,13 @@ label { display: block; font-weight: 500; font-size: 14px; margin-bottom: 6px; }
 .helptext, .field small { color: var(--muted); font-size: 13px; display: block; margin-top: 4px; }
 .searchbar { display: flex; gap: 10px; margin: 0 0 16px; }
 .searchbar input { flex: 1; font-size: 17px; padding: 13px 16px; }
+.search-options { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin: 0 0 22px; }
+.search-options label { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--muted); }
+.search-options select { padding: 7px 28px 7px 10px; font-size: 14px; }
+.search-options .check input { width: auto; margin: 0; accent-color: var(--accent); }
+.result .meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.result .found-in { opacity: .8; }
+.more { margin: 24px 0 0; }
 
 /* ---------- surfaces ---------- */
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; }

@@ -15,6 +15,8 @@ class PaperMeta:
     pdf_url: str
     published: date | None
     categories: list[str] = field(default_factory=list)
+    citations: int | None = None  # from Semantic Scholar or OpenAlex; arXiv has none
+    sources: list[str] = field(default_factory=list)  # which search engines returned it
 
 
 class Paper(models.Model):

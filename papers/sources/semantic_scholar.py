@@ -21,15 +21,33 @@ def parse(data: dict) -> list[PaperMeta]:
                 authors=[a.get("name", "") for a in item.get("authors") or []],
                 abstract=item.get("abstract") or "",
                 pdf_url=f"https://arxiv.org/pdf/{arxiv_id}.pdf",
-                published=date(item["year"], 1, 1) if item.get("year") else None,
+                published=_date(item),
+                citations=item.get("citationCount"),
+                sources=["Semantic Scholar"],
             )
         )
     return metas
 
 
-def search(query: str, limit: int = 20) -> list[PaperMeta]:
-    params = {"query": query, "limit": limit, "fields": "externalIds,title,abstract,authors,year"}
-    r = httpx.get(API, params=params, timeout=30)
+def _date(item: dict) -> date | None:
+    if item.get("publicationDate"):
+        try:
+            return date.fromisoformat(item["publicationDate"])
+        except ValueError:
+            pass
+    return date(item["year"], 1, 1) if item.get("year") else None
+
+
+def search(query: str, limit: int = 25, *, since: date | None = None, ml_only: bool = True, offset: int = 0) -> list[PaperMeta]:
+    params = {
+        "query": query, "limit": limit, "offset": offset,
+        "fields": "externalIds,title,abstract,authors,year,publicationDate,citationCount",
+    }
+    if since:
+        params["publicationDateOrYear"] = f"{since:%Y-%m-%d}:"
+    if ml_only:
+        params["fieldsOfStudy"] = "Computer Science"
+    r = httpx.get(API, params=params, timeout=20)
     r.raise_for_status()
     return parse(r.json())
 

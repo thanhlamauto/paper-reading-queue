@@ -49,11 +49,47 @@ def parse_feed(xml: str) -> list[PaperMeta]:
     return metas
 
 
-def search(query: str, max_results: int = 20) -> list[PaperMeta]:
-    params = {"search_query": f"all:{query}", "start": 0, "max_results": max_results, "sortBy": "relevance"}
+# The arXiv categories that make up ML, DL and AI.
+ML_CATEGORIES = ["cs.LG", "cs.AI", "cs.CL", "cs.CV", "stat.ML", "cs.NE", "cs.IR", "cs.RO", "cs.MA"]
+_TOKEN = re.compile(r'"([^"]+)"|(\S+)')
+
+
+def build_query(query: str, since: date | None = None, ml_only: bool = True) -> str:
+    """Every word must appear ("all:a AND all:b"); quoted phrases stay together.
+
+    A bare "all:diffusion transformers" makes arXiv match either word, which buried the good results.
+    """
+    terms = []
+    for phrase, word in _TOKEN.findall(query):
+        if phrase:
+            terms.append(f'all:"{phrase}"')
+        elif word.upper() not in ("AND", "OR"):
+            terms.append(f"all:{word}")
+    q = " AND ".join(terms) or "all:*"
+    if len(terms) > 1:
+        q = f"({q})"
+    if ml_only:
+        q += " AND (" + " OR ".join(f"cat:{c}" for c in ML_CATEGORIES) + ")"
+    if since:
+        q += f" AND submittedDate:[{since:%Y%m%d}0000 TO 299912312359]"
+    return q
+
+
+def search(query: str, max_results: int = 25, *, sort: str = "relevance", since: date | None = None,
+           ml_only: bool = True, start: int = 0) -> list[PaperMeta]:
+    params = {
+        "search_query": build_query(query, since, ml_only),
+        "start": start,
+        "max_results": max_results,
+        "sortBy": "submittedDate" if sort == "newest" else "relevance",
+        "sortOrder": "descending",
+    }
     r = httpx.get(API, params=params, timeout=30, follow_redirects=True)
     r.raise_for_status()
-    return parse_feed(r.text)
+    metas = parse_feed(r.text)
+    for m in metas:
+        m.sources = ["arXiv"]
+    return metas
 
 
 def fetch(arxiv_id: str) -> PaperMeta:
