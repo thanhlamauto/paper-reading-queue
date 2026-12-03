@@ -1,11 +1,9 @@
-from django.http import HttpResponse
 from django.urls import path
 
+from . import views
+
 app_name = "papers"
-
-
-def search_placeholder(request):
-    return HttpResponse("search")
-
-
-urlpatterns = [path("", search_placeholder, name="search")]
+urlpatterns = [
+    path("", views.search, name="search"),
+    path("import/", views.import_paper, name="import"),
+]
