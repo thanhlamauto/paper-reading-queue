@@ -1,9 +1,11 @@
 # Whole system on one machine: website, background worker, database.
 #   docker compose up -d --build                 start it at http://localhost:8000
-#   docker compose --profile share up -d         also get a public https link (see README)
+#   docker compose --profile share up -d         also get a temporary public link (laptop)
+#   docker compose --profile https up -d         on a server: HTTPS on ports 80/443 via Caddy
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: paperqueue
       POSTGRES_USER: paperqueue
@@ -17,6 +19,7 @@ services:
   web:
     build: .
     image: paper-reading-queue
+    restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgres://paperqueue:paperqueue@db:5432/paperqueue
@@ -29,6 +32,7 @@ services:
   worker:
     image: paper-reading-queue
     command: python manage.py qcluster
+    restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgres://paperqueue:paperqueue@db:5432/paperqueue
@@ -42,7 +46,18 @@ services:
     profiles: [share]
     depends_on: [web]
 
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes: [./deploy/Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data]
+    depends_on: [web]
+
 volumes:
+  caddydata:
   pgdata:
   media:
   hfcache:

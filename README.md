@@ -70,6 +70,16 @@ docker compose logs tunnel | grep trycloudflare.com   # prints the link
 
 The link works while the computer runs the app, and changes each time the tunnel restarts. The first video takes longer because the voice model (about 330 MB) downloads once.
 
+## Put it online (Google Cloud VM)
+
+In [Google Cloud Shell](https://shell.cloud.google.com), clone this repo, select your project (`gcloud config set project ID`), then:
+
+```bash
+bash deploy/gcp/deploy.sh
+```
+
+It creates an e2-medium VM in Singapore, starts everything with HTTPS at `https://<ip>.sslip.io`, seeds the demo reader, and asks for your Gemini key with hidden input (it goes only to the VM's `.env`). Stop the VM when you don't need it to save credits: `gcloud compute instances stop paper-queue --zone asia-southeast1-b`.
+
 ## Tests
 
 ```bash

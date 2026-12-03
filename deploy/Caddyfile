@@ -1,0 +1,4 @@
+# Free HTTPS: Caddy gets a Let's Encrypt certificate for SITE_ADDRESS (e.g. 34-1-2-3.sslip.io).
+{$SITE_ADDRESS} {
+	reverse_proxy web:8000
+}
