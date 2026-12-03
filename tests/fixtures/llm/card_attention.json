@@ -1,0 +1,20 @@
+{
+  "summary": [
+    {"text": "The Transformer replaces recurrence with attention only.", "source_page": 1},
+    {"text": "An unsupported claim with no page.", "source_page": null}
+  ],
+  "motivation": [{"text": "Recurrent models are slow to train because they process tokens one by one.", "source_page": 1}],
+  "components": [
+    {"name": "Input embedding", "description": "Maps tokens to vectors.", "input_shape": "B x N", "output_shape": "B x N x 512", "source_page": 2},
+    {"name": "Multi-head attention", "description": "8 heads of scaled dot-product attention.", "input_shape": "B x N x 512", "output_shape": "B x N x 512", "source_page": 2},
+    {"name": "Feed-forward network", "description": "Two linear layers with inner size 2048.", "input_shape": "B x N x 512", "output_shape": "B x N x 512", "source_page": 2},
+    {"name": "Phantom block", "description": "Not in the paper.", "input_shape": "", "output_shape": "", "source_page": 99}
+  ],
+  "results_tables": [
+    {"caption": "Table 2: BLEU on WMT 2014", "columns": ["Model", "EN-DE", "EN-FR"], "rows": [["Transformer (big)", "28.4", "41.8"]], "source_page": 3}
+  ],
+  "metrics": [
+    {"name": "BLEU", "higher_is_better": true, "explanation": "Overlap of n-grams with reference translations.", "source_page": 3}
+  ],
+  "analysis": [{"text": "The big model beats earlier single models on both language pairs.", "source_page": 3}]
+}

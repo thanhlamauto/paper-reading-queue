@@ -1,0 +1,16 @@
+<hgroup>
+  <h2>{{ paper.title }}</h2>
+  <p class="muted">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} et al.{% endif %} · <a href="{{ paper.abs_url }}" target="_blank" rel="noopener">arXiv {{ paper.arxiv_id }}</a></p>
+</hgroup>
+{% if item %}<div id="status-{{ item.pk }}">{% include "reading/_status.html" %}</div>{% endif %}
+<nav class="tabs">
+  <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == 'card' %} aria-current="page"{% endif %}>Card</a>
+  <a href="{% url 'cards:results' paper.arxiv_id %}"{% if tab == 'results' %} aria-current="page"{% endif %}>Results</a>
+  <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Video</a>
+</nav>
+{% if paper.card_status == "pending" %}
+  <article aria-busy="true">The card is being built. Refresh in a minute.</article>
+{% elif paper.card_status == "failed" %}
+  <article><p>The card could not be built: {{ paper.card_error }}</p>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Try again</button></form>{% endif %}</article>
+{% endif %}

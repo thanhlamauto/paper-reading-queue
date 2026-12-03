@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "cards/_header.html" %}
+{% if paper.card_status == "ready" %}
+  {% for t in paper.result_tables.all %}
+    <figure><figcaption>{{ t.caption }}<span class="page-ref">p. {{ t.source_page }}</span></figcaption>
+    <table><thead><tr>{% for c in t.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in t.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></figure>
+  {% empty %}
+    <p>No results tables found in this paper.</p>
+  {% endfor %}
+  {% if paper.metrics.all %}<h3>What the metrics mean</h3>
+  <dl>{% for m in paper.metrics.all %}<dt><strong>{{ m.name }}</strong> {% if m.higher_is_better is True %}<span class="status">higher is better</span>{% elif m.higher_is_better is False %}<span class="status">lower is better</span>{% endif %}</dt><dd>{{ m.explanation }}<span class="page-ref">p. {{ m.source_page }}</span></dd>{% endfor %}</dl>{% endif %}
+  {% if s.analysis %}<h3>Analysis</h3>
+  <ul>{% for it in s.analysis %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul>{% endif %}
+{% endif %}
+{% endblock %}

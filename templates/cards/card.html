@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "cards/_header.html" %}
+{% if paper.card_status == "ready" %}
+<section><h3>Summary</h3>
+  <ul>{% for it in s.summary %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul></section>
+<section><h3>Why this paper</h3>
+  <ul>{% for it in s.motivation %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul></section>
+<section><h3>Components</h3>
+  {% if paper.components.all %}
+  <table><thead><tr><th>Block</th><th>Input</th><th>Output</th><th>What it does</th></tr></thead><tbody>
+  {% for c in paper.components.all %}<tr><td><strong>{{ c.name }}</strong></td><td><code>{{ c.input_shape|default:"—" }}</code></td><td><code>{{ c.output_shape|default:"—" }}</code></td><td>{{ c.description }}<span class="page-ref">p. {{ c.source_page }}</span></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">No components were identified.</p>{% endif %}
+</section>
+{% elif paper.card_status == "none" %}<p>{{ paper.abstract }}</p>{% endif %}
+{% endblock %}
