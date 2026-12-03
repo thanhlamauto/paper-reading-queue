@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Paper Reading Queue{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    .muted { color: var(--pico-muted-color); font-size: .9em; }
+    .page-ref { font-size: .8em; color: var(--pico-muted-color); margin-left: .3em; }
+    .status { font-size: .8em; padding: .1em .5em; border-radius: 1em; background: var(--pico-secondary-background); color: var(--pico-secondary-inverse); }
+    nav.tabs a { margin-right: 1rem; }
+  </style>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="container">
+    <nav>
+      <ul><li><a href="{% url 'home' %}"><strong>Paper Reading Queue</strong></a></li></ul>
+      <ul>
+        <li><a href="{% url 'papers:search' %}">Search</a></li>
+        {% if user.is_authenticated %}
+          <li><a href="{% url 'reading:list' %}">My queue</a></li>
+          <li><a href="{% url 'feed:today' %}">Feed</a></li>
+          <li><a href="{% url 'accounts:profile' %}">Profile</a></li>
+          <li><form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="secondary outline" style="padding:.2em .6em">Log out</button></form></li>
+        {% else %}
+          <li><a href="{% url 'login' %}">Log in</a></li>
+          <li><a href="{% url 'accounts:signup' %}">Sign up</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+  <main class="container">
+    {% for message in messages %}<article>{{ message }}</article>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
