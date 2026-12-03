@@ -13,11 +13,16 @@ dependencies = [
     "jsonschema>=4.23",
     "google-genai>=1.0",
     "psycopg[binary]>=3.2",
+    "gunicorn>=23",
+    "whitenoise>=6.7",
 ]
 
 [project.optional-dependencies]
-video = [
+render = [
     "manim>=0.19",
+]
+# On Linux, install CPU-only torch first (see Dockerfile) or this pulls several GB of CUDA libraries.
+voice = [
     "kokoro>=0.9",
     "soundfile>=0.12",
 ]

@@ -21,13 +21,13 @@ Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), and ffmpeg.
 
 ```bash
 uv sync                      # website + tests
-uv sync --extra video        # + Manim and Kokoro for real videos
+uv sync --extra render --extra voice   # + Manim and Kokoro for real videos
 cp .env.example .env         # then fill it in (never commit .env)
 uv run python manage.py migrate
 uv run python manage.py createsuperuser    # admin account for /admin
 ```
 
-Linux only: Manim needs `sudo apt install libpango1.0-dev pkg-config` before `uv sync --extra video`. macOS and Windows get prebuilt wheels.
+Linux only: Manim needs `sudo apt install libpango1.0-dev pkg-config` before `uv sync --extra render`. macOS and Windows get prebuilt wheels. On Linux, install CPU-only torch first (`uv pip install torch --index-url https://download.pytorch.org/whl/cpu`) so the voice extra does not pull CUDA.
 
 ### Gemini API key
 
@@ -55,6 +55,20 @@ uv run python manage.py seed_demo --videos   # also pre-render Detailed videos (
 ```
 
 Admin (`/admin`): retry failed video jobs, manage X accounts for the feed.
+
+## Run everything with Docker, and share a public link
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker on Linux) and a `.env` file with at least `SECRET_KEY` and `GEMINI_API_KEY`.
+
+```bash
+docker compose up -d --build                          # website, worker and Postgres; http://localhost:8000
+docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py seed_demo    # demo reader + 5 papers
+docker compose --profile share up -d                  # free public https link through Cloudflare
+docker compose logs tunnel | grep trycloudflare.com   # prints the link
+```
+
+The link works while the computer runs the app, and changes each time the tunnel restarts. The first video takes longer because the voice model (about 330 MB) downloads once.
 
 ## Tests
 
