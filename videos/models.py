@@ -1,0 +1,56 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+from papers.models import Paper
+
+MODES = [("detailed", "Detailed (each component with layer dimensions)"), ("high_level", "High-level (motivation and design)")]
+STATES = [
+    ("queued", "Queued"),
+    ("scripting", "Writing the script"),
+    ("voicing", "Recording the narration"),
+    ("rendering", "Animating"),
+    ("ready", "Ready"),
+    ("failed", "Failed"),
+]
+TERMINAL = ("ready", "failed")
+
+
+class VideoJob(models.Model):
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="video_jobs")
+    mode = models.CharField(max_length=12, choices=MODES, default="detailed")
+    state = models.CharField(max_length=10, choices=STATES, default="queued")
+    error = models.TextField(blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    requested_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="video_jobs")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["paper", "mode"], condition=~Q(state__in=TERMINAL), name="one_active_job_per_paper_mode"
+            )
+        ]
+
+    @property
+    def is_active(self) -> bool:
+        return self.state not in TERMINAL
+
+    def __str__(self) -> str:
+        return f"{self.paper.arxiv_id} · {self.mode} · {self.state}"
+
+
+class Video(models.Model):
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="videos")
+    mode = models.CharField(max_length=12, choices=MODES, default="detailed")
+    mp4 = models.FileField(upload_to="videos/", blank=True)
+    subtitles = models.FileField(upload_to="videos/", blank=True)
+    duration_s = models.FloatField(default=0)
+    # [{"title": str, "start_s": float}] so the player can jump to a component
+    chapters = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["paper", "mode"], name="one_video_per_paper_mode")]
