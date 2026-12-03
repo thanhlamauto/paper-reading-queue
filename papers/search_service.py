@@ -5,6 +5,7 @@ add citation counts and catch papers that arXiv's keyword match misses.
 """
 import logging
 from concurrent.futures import ThreadPoolExecutor
+import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -54,7 +55,29 @@ def merge(lists: list[list[PaperMeta]]) -> tuple[list[PaperMeta], dict[str, floa
     return list(merged.values()), score
 
 
-def order(papers: list[PaperMeta], score: dict[str, float], sort: str, fields: set[str]) -> list[PaperMeta]:
+def _add_citations(papers: list[PaperMeta]) -> None:
+    """arXiv gives no citation counts; fill them from OpenAlex so ranking and "Most cited" can use them."""
+    missing = [m.arxiv_id for m in papers if m.citations is None]
+    if not missing:
+        return
+    try:
+        counts = openalex.citations(missing)
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("Citation lookup failed: %r", exc)
+        return
+    for m in papers:
+        if m.citations is None and m.arxiv_id in counts:
+            m.citations = counts[m.arxiv_id]
+
+
+def order(papers: list[PaperMeta], score: dict[str, float], sort: str, fields: set[str], pinned: str | None = None) -> list[PaperMeta]:
+    ranked = _order(papers, score, sort, fields)
+    if pinned:  # the paper whose id the reader typed comes first
+        ranked.sort(key=lambda m: m.arxiv_id != pinned)
+    return ranked
+
+
+def _order(papers: list[PaperMeta], score: dict[str, float], sort: str, fields: set[str]) -> list[PaperMeta]:
     if sort == "newest":
         return sorted(papers, key=lambda m: m.published or date.min, reverse=True)
     if sort == "cited":
@@ -63,7 +86,10 @@ def order(papers: list[PaperMeta], score: dict[str, float], sort: str, fields: s
     def relevance(m: PaperMeta) -> float:
         text = f"{m.title} {m.abstract}".lower()
         boost = 0.004 * sum(1 for f in fields if f in text)  # the reader's fields nudge, never dominate
-        return score[m.arxiv_id] + boost
+        # Well-cited papers rise: a short name like "REPA" matches the original and its many follow-ups,
+        # and the original is usually the one the reader means.
+        cited = 0.003 * math.log1p(m.citations or 0)
+        return score[m.arxiv_id] + boost + cited
 
     return sorted(papers, key=relevance, reverse=True)
 
@@ -88,8 +114,18 @@ def search(query: str, *, sort: str = "relevance", since: str = "", ml_only: boo
             except (httpx.HTTPError, ValueError, KeyError) as exc:
                 log.warning("Search source %s failed: %r", name, exc)
                 result.failed.append(name)
+    # A pasted arXiv id or link goes straight to that paper.
+    wanted = arxiv.normalize_id(query) if page == 1 else None
+    if wanted:
+        try:
+            exact = arxiv.fetch(wanted)
+            exact.sources = ["arXiv"]
+            found.insert(0, [exact])
+        except (httpx.HTTPError, LookupError):
+            pass
     papers, score = merge(found)
     if after:
         papers = [m for m in papers if m.published is None or m.published >= after]
-    result.papers = order(papers, score, sort, fields or set())
+    _add_citations(papers)
+    result.papers = order(papers, score, sort, fields or set(), pinned=wanted)
     return result

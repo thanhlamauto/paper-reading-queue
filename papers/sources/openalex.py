@@ -65,3 +65,23 @@ def search(query: str, per_page: int = 25, *, sort: str = "relevance", since: da
     r = httpx.get(API, params=params, timeout=20)
     r.raise_for_status()
     return parse(r.json())
+
+
+def citations(arxiv_ids: list[str]) -> dict[str, int]:
+    """Citation counts for arXiv papers, looked up by their arXiv DOI in one request per 50 papers."""
+    counts: dict[str, int] = {}
+    for i in range(0, len(arxiv_ids), 50):
+        chunk = arxiv_ids[i:i + 50]
+        params = {
+            "filter": "doi:" + "|".join(f"10.48550/arxiv.{a}" for a in chunk),
+            "per-page": 50, "select": "ids,cited_by_count",
+        }
+        if getattr(settings, "OPENALEX_API_KEY", ""):
+            params["api_key"] = settings.OPENALEX_API_KEY
+        r = httpx.get(API, params=params, timeout=15)
+        r.raise_for_status()
+        for work in r.json().get("results", []):
+            arxiv_id = _arxiv_id(work)
+            if arxiv_id:
+                counts[arxiv_id] = work.get("cited_by_count") or 0
+    return counts

@@ -61,6 +61,34 @@ def test_reader_fields_break_ties_in_relevance():
     assert ranked[0].arxiv_id == "2"
 
 
+def test_short_name_finds_the_well_cited_original():
+    """Searching "REPA": arXiv lists follow-ups first and the original 9th; citations lift the original."""
+    names = ["U-REPA", "AG-REPA", "REPA federated", "REPA-E", "REPA-G", "MG-REPA", "REPA works until", "MIDI-REPA", "REPA Russian", "Representation Alignment for Generation"]
+    cites = [60, 3, 40, 291, 10, 0, 30, 1, 5, 979]
+    papers = [_m(str(i), t, citations=c) for i, (t, c) in enumerate(zip(names, cites))]
+    _, score = search_service.merge([papers])
+    ranked = search_service.order(papers, score, "relevance", set())
+    assert ranked[0].title == "Representation Alignment for Generation"
+
+
+def test_typed_arxiv_id_comes_first(monkeypatch):
+    monkeypatch.setattr(search_service.arxiv, "search", lambda *a, **k: [_m("9999.00001")])
+    monkeypatch.setattr(search_service.arxiv, "fetch", lambda a: _m(a, "REPA paper", sources=()))
+    monkeypatch.setattr(search_service.semantic_scholar, "search", lambda *a, **k: [])
+    monkeypatch.setattr(search_service.openalex, "search", lambda *a, **k: [])
+    monkeypatch.setattr(search_service.openalex, "citations", lambda ids: {"9999.00001": 50000})
+    found = search_service.search("https://arxiv.org/abs/2410.06940")
+    assert found.papers[0].arxiv_id == "2410.06940"
+    assert found.papers[0].sources == ["arXiv"]
+
+
+def test_citations_are_filled_from_openalex(monkeypatch):
+    papers = [_m("2410.06940"), _m("2504.10483", citations=7)]
+    monkeypatch.setattr(search_service.openalex, "citations", lambda ids: {"2410.06940": 979, "2504.10483": 291})
+    search_service._add_citations(papers)
+    assert [m.citations for m in papers] == [979, 7]
+
+
 def test_openalex_parse_keeps_arxiv_works_and_rebuilds_abstract():
     data = {"results": [
         {"title": "Paper A", "ids": {"arxiv": "https://arxiv.org/abs/2610.05062"}, "publication_date": "2026-10-06",
@@ -76,6 +104,7 @@ def _patch_sources(monkeypatch, metas, s2=None, oa=None):
     monkeypatch.setattr(search_service.arxiv, "search", lambda *a, **k: [_m(m.arxiv_id, m.title, ("arXiv",), published=m.published, abstract=m.abstract) for m in metas])
     monkeypatch.setattr(search_service.semantic_scholar, "search", s2 or (lambda *a, **k: []))
     monkeypatch.setattr(search_service.openalex, "search", oa or (lambda *a, **k: []))
+    monkeypatch.setattr(search_service.openalex, "citations", lambda ids: {})
 
 
 @pytest.mark.django_db
