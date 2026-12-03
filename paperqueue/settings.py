@@ -14,6 +14,8 @@ env = environ.Env(
     OLLAMA_MODEL=(str, "qwen2.5:7b"),
     FEED_BACKEND=(str, "seed"),
     X_BEARER_TOKEN=(str, ""),
+    VOICE_BACKEND=(str, "kokoro"),
+    KOKORO_VOICE=(str, "af_heart"),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
@@ -93,6 +95,10 @@ GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODEL = env("GEMINI_MODEL")
 OLLAMA_URL = env("OLLAMA_URL")
 OLLAMA_MODEL = env("OLLAMA_MODEL")
+
+# Video narration: "kokoro" (local model) or "silent" (timed silence, for tests)
+VOICE_BACKEND = env("VOICE_BACKEND")
+KOKORO_VOICE = env("KOKORO_VOICE")
 
 # Feed: "seed" uses feed/fixtures/seed_posts.json, "x" calls the paid X API
 FEED_BACKEND = env("FEED_BACKEND")

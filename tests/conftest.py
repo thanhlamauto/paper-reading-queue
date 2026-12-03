@@ -7,6 +7,7 @@ def _offline_settings(settings, tmp_path):
     settings.LLM_BACKEND = "fake"
     settings.GEMINI_API_KEY = ""
     settings.FEED_BACKEND = "seed"
+    settings.VOICE_BACKEND = "silent"
     settings.MEDIA_ROOT = tmp_path / "media"
 
 

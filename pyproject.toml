@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 video = [
-    "manim>=0.18",
+    "manim>=0.19",
     "kokoro>=0.9",
     "soundfile>=0.12",
 ]
