@@ -34,6 +34,9 @@ primary_region = "sin"
     method = "GET"
     path = "/healthz"
     timeout = "5s"
+    # Fly calls the check with the machine's private IP as Host, which ALLOWED_HOSTS rejects
+    [http_service.checks.headers]
+      Host = "weekly-research-discussion.fly.dev"
 
 [[vm]]
   processes = ["app"]
