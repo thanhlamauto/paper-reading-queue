@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pymupdf
 import pytest
 
@@ -87,3 +89,18 @@ def test_long_table_keeps_the_papers_own_rows_listed_last():
     assert len(labels) == 8
     assert labels[-2:] == ["Transformer (base)", "Transformer (big)"]
     assert chart["bars"][chart["best"]]["text"] == "28.4"
+
+
+@pytest.mark.django_db
+def test_deleting_a_video_removes_its_files(settings):
+    from django.core.files.base import ContentFile
+
+    from videos.models import Video
+    p = Paper.objects.create(arxiv_id="5", title="T", pdf_url="x")
+    v = Video(paper=p, mode="detailed")
+    v.mp4.save("5-detailed.mp4", ContentFile(b"x"), save=False)
+    v.save()
+    path = Path(v.mp4.path)
+    assert path.exists()
+    v.delete()
+    assert not path.exists()

@@ -1,5 +1,7 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.db.models import Q
 
 from papers.models import Paper
@@ -54,3 +56,11 @@ class Video(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["paper", "mode"], name="one_video_per_paper_mode")]
+
+
+@receiver(post_delete, sender=Video)
+def _delete_files(sender, instance: Video, **kwargs) -> None:
+    """A remade video replaces the old one: remove its files too, so they don't pile up or clash by name."""
+    for f in (instance.mp4, instance.subtitles):
+        if f:
+            f.delete(save=False)

@@ -177,7 +177,11 @@ def plan_scenes(paper: Paper, mode: str = "detailed", workdir: Path | None = Non
         n = by_index.get(i) or {}
         scene.narration = (n.get("text") or "").strip() or _default_narration(scene)
         if scene.kind in ("statement", "recap"):
-            scene.data["on_screen"] = _short((n.get("on_screen") or "").strip() or scene.data.get("text", ""))
+            words = (n.get("on_screen") or "").strip()
+            if not words:  # first sentence of the card, if it is short enough to read at a glance
+                first = scene.data.get("text", "").split(". ")[0].rstrip(".")
+                words = first if len(first.split()) <= 9 or scene.kind == "statement" else ""
+            scene.data["on_screen"] = _short(words, 8) if words else ""
         if scene.data.get("highlight") and NO_SHAPES not in scene.narration:
             scene.narration = f"{scene.narration} {NO_SHAPES}"
     return scenes

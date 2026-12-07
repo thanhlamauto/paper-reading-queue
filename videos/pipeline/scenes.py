@@ -133,7 +133,7 @@ def _build_classes():
         """A few large words when the paper has no figure to show."""
 
         def construct(self):
-            words = Text(_wrap(self.data.get("on_screen") or self.data.get("text", ""), 22), font_size=56, color=INK, weight="BOLD")
+            words = Text(_wrap(self.data.get("on_screen") or " ", 22), font_size=56, color=INK, weight="BOLD")
             self.fit(words)
             bar = Line(LEFT, RIGHT, color=ACCENT, stroke_width=6).set_width(words.width * 0.3).next_to(words, DOWN, buff=0.4)
             self.play(FadeIn(words, shift=UP * 0.3), run_time=0.8)
@@ -174,7 +174,7 @@ def _build_classes():
                 arrow = Arrow(start, end, buff=0.08, color=QUIET, stroke_width=3, max_tip_length_to_length_ratio=0.2)
                 arrows.append(arrow)
                 if i < len(shapes) and shapes[i] and same_row and not highlight:
-                    chip = Text(shapes[i], font=MONO, font_size=16, color=ACCENT)
+                    chip = Text(shapes[i], font=MONO, font_size=20, color=ACCENT)
                     if chip.width > arrow.get_length() * 0.9:
                         chip.scale_to_fit_width(arrow.get_length() * 0.9)
                     chip.next_to(arrow, DOWN, buff=0.12)
@@ -252,10 +252,12 @@ def _build_classes():
             row = VGroup(*bars).arrange(RIGHT, buff=0.35, aligned_edge=DOWN)
             row.move_to([0, base_y, 0], aligned_edge=DOWN)
             for i, (rect, b) in enumerate(zip(bars, bars_data)):
-                values_t.append(Text(b["text"], font=MONO, font_size=20, color=INK if i == d["best"] else QUIET).next_to(rect, UP, buff=0.1))
+                values_t.append(Text(b["text"], font=MONO, font_size=20, color=ACCENT if i == d["best"] else INK).next_to(rect, UP, buff=0.1))
                 lab = Text(_wrap(b["label"], 12), font_size=16, color=INK if i == d["best"] else QUIET, line_spacing=0.8)
-                lab.scale_to_fit_width(min(lab.width, bar_w + 0.3)).next_to(rect, DOWN, buff=0.15)
                 labels.append(lab)
+            shrink = min([1.0] + [(bar_w + 0.3) / lab.width for lab in labels])  # one size for every label
+            for rect, lab in zip(bars, labels):
+                lab.scale(shrink).next_to(rect, DOWN, buff=0.15)
             axis = Line([row.get_left()[0] - 0.3, base_y, 0], [row.get_right()[0] + 0.3, base_y, 0], color=QUIET, stroke_width=2)
             self.play(FadeIn(heading), Create(axis), *[FadeIn(l) for l in labels], run_time=0.8)
             self.play(LaggedStart(*[GrowFromEdge(r, DOWN) for r in bars], lag_ratio=0.15), run_time=1.6)
@@ -272,7 +274,7 @@ def _build_classes():
             if d.get("number"):
                 parts.append(Text(d["number"], font=MONO, font_size=96, color=ACCENT, weight="BOLD"))
                 parts.append(Text(f"{d.get('metric', '')}, {d.get('label', '')}", font_size=24, color=QUIET))
-            words = d.get("on_screen") or d.get("text", "")
+            words = d.get("on_screen")
             if words:
                 parts.append(Text(_wrap(words, 30), font_size=34, color=INK, weight="BOLD"))
             group = self.fit(VGroup(*parts).arrange(DOWN, buff=0.45))
