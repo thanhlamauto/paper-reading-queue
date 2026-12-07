@@ -181,6 +181,8 @@ def plan_scenes(paper: Paper, mode: str = "detailed", workdir: Path | None = Non
             if not words:  # first sentence of the card, if it is short enough to read at a glance
                 first = scene.data.get("text", "").split(". ")[0].rstrip(".")
                 words = first if len(first.split()) <= 9 or scene.kind == "statement" else ""
+            if not words and scene.kind == "recap" and len(paper.title.split(":")[0].split()) <= 8:
+                words = paper.title.split(":")[0]  # short titles ("Attention Is All You Need") make a good last line
             scene.data["on_screen"] = _short(words, 8) if words else ""
         if scene.data.get("highlight") and NO_SHAPES not in scene.narration:
             scene.narration = f"{scene.narration} {NO_SHAPES}"

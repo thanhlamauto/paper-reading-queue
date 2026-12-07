@@ -153,7 +153,7 @@ def _build_classes():
                 rect = RoundedRectangle(corner_radius=0.15, width=max(2.3, label.width + 0.5), height=max(1.1, label.height + 0.5),
                                         color=BLUE, fill_color=BOX, fill_opacity=1, stroke_width=2)
                 boxes.append(VGroup(rect, label))
-            per_row = len(boxes) if len(boxes) <= 6 else math.ceil(len(boxes) / 2)
+            per_row = len(boxes) if len(boxes) <= 4 else math.ceil(len(boxes) / 2)
             gap = 1.6 if shapes and not highlight else 0.9
             rows = []
             for r, i in enumerate(range(0, len(boxes), per_row)):
