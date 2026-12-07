@@ -63,6 +63,7 @@ def _texts(paper: Paper, key: str) -> list[str]:
     return [item["text"] for item in (paper.summary or {}).get(key, [])]
 
 
+MAX_BARS = 8
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -77,7 +78,7 @@ def results_chart(paper: Paper) -> dict | None:
     for table in paper.result_tables.all():
         for col in range(1, len(table.columns)):
             bars = []
-            for row in table.rows[:8]:
+            for row in table.rows:
                 if col < len(row) and (v := _number(row[col])) is not None:
                     bars.append({"label": row[0][:28], "value": v, "text": row[col].strip()[:12]})
             if len(bars) < 2:
@@ -86,7 +87,14 @@ def results_chart(paper: Paper) -> dict | None:
             higher = next((hb for name, hb in metrics.items() if name and name in column.lower()), None)
             if higher is None:
                 higher = next(iter(metrics.values()), True)
-            best = (min if higher is False else max)(range(len(bars)), key=lambda i: bars[i]["value"])
+            pick = min if higher is False else max
+            if len(bars) > MAX_BARS:
+                # Papers list their own method last: keep the last rows, the overall best, then the first baselines.
+                best_i = pick(range(len(bars)), key=lambda i: bars[i]["value"])
+                keep = set(range(len(bars) - 3, len(bars))) | {best_i}
+                keep |= set(range(MAX_BARS - len(keep)))
+                bars = [b for i, b in enumerate(bars) if i in keep][:MAX_BARS]
+            best = pick(range(len(bars)), key=lambda i: bars[i]["value"])
             return {"metric": column[:40], "caption": table.caption[:90], "bars": bars, "best": best,
                     "higher_is_better": higher is not False}
     return None

@@ -47,10 +47,11 @@ def _build_classes():
 
     def cuboid(dims: list[str], color: str):
         """A tensor drawn as a box: last dim across, the one before it up, the rest into the page."""
+        # Batch and other leading dims always go into the page, so the same letter stays on the same edge.
         w_dim = dims[-1] if dims else "?"
-        h_dim = dims[-2] if len(dims) > 1 else "1"
-        d_dims = dims[:-2]
-        w, h = _size(w_dim, 0.6, 2.6), _size(h_dim, 0.6, 2.2)
+        h_dim = dims[-2] if len(dims) > 2 else None
+        d_dims = dims[:-2] if len(dims) > 2 else dims[:-1]
+        w, h = _size(w_dim, 0.6, 2.6), (_size(h_dim, 0.6, 2.2) if h_dim else 0.3)
         d = _size(d_dims[-1], 0.25, 0.9) if d_dims else 0.12
         dx, dy = d * 0.8, d * 0.55
         front = Rectangle(width=w, height=h, color=color, fill_color=color, fill_opacity=0.35, stroke_width=2)
@@ -59,10 +60,9 @@ def _build_classes():
         top = Polygon(tl, tr, tr + off, tl + off, color=color, fill_color=color, fill_opacity=0.55, stroke_width=2)
         side = Polygon(tr, br, br + off, tr + off, color=color, fill_color=color, fill_opacity=0.2, stroke_width=2)
         box = VGroup(side, top, front)
-        labels = VGroup(
-            Text(w_dim, font=MONO, font_size=22, color=INK).next_to(front, DOWN, buff=0.15),
-            Text(h_dim, font=MONO, font_size=22, color=INK).next_to(front, LEFT, buff=0.15),
-        )
+        labels = VGroup(Text(w_dim, font=MONO, font_size=22, color=INK).next_to(front, DOWN, buff=0.15))
+        if h_dim:
+            labels.add(Text(h_dim, font=MONO, font_size=22, color=INK).next_to(front, LEFT, buff=0.15))
         if d_dims:
             labels.add(Text(" × ".join(d_dims), font=MONO, font_size=20, color=QUIET).next_to(top, UP, buff=0.12).shift(RIGHT * dx / 2))
         return VGroup(box, labels)
@@ -153,15 +153,24 @@ def _build_classes():
                 rect = RoundedRectangle(corner_radius=0.15, width=max(2.3, label.width + 0.5), height=max(1.1, label.height + 0.5),
                                         color=BLUE, fill_color=BOX, fill_opacity=1, stroke_width=2)
                 boxes.append(VGroup(rect, label))
-            per_row = 5
+            per_row = len(boxes) if len(boxes) <= 6 else math.ceil(len(boxes) / 2)
             gap = 1.6 if shapes and not highlight else 0.9
-            rows = [VGroup(*boxes[i:i + per_row]).arrange(RIGHT, buff=gap) for i in range(0, len(boxes), per_row)]
-            diagram = VGroup(*rows).arrange(DOWN, buff=1.3)
+            rows = []
+            for r, i in enumerate(range(0, len(boxes), per_row)):
+                chunk = boxes[i:i + per_row]
+                # snake: every second row runs right to left, so the chain turns down instead of jumping back
+                rows.append(VGroup(*(reversed(chunk) if r % 2 else chunk)).arrange(RIGHT, buff=gap))
+            diagram = VGroup(*rows).arrange(DOWN, buff=1.3, aligned_edge=RIGHT)
             self.fit(diagram, height=5.6)
             arrows, chips = [], []
             for i, (a, b) in enumerate(zip(boxes[:-1], boxes[1:])):
                 same_row = abs(a.get_center()[1] - b.get_center()[1]) < 0.1
-                start, end = (a.get_right(), b.get_left()) if same_row else (a.get_bottom(), b.get_top())
+                if not same_row:
+                    start, end = a.get_bottom(), b.get_top()
+                elif a.get_center()[0] < b.get_center()[0]:
+                    start, end = a.get_right(), b.get_left()
+                else:
+                    start, end = a.get_left(), b.get_right()
                 arrow = Arrow(start, end, buff=0.08, color=QUIET, stroke_width=3, max_tip_length_to_length_ratio=0.2)
                 arrows.append(arrow)
                 if i < len(shapes) and shapes[i] and same_row and not highlight:

@@ -73,3 +73,17 @@ def test_figures_are_used_when_given():
     scenes = _skeleton(p, "detailed", figs)
     assert scenes[0].data["image"] == "/a.png"
     assert [s.kind for s in scenes if s.kind == "figure"] == ["figure", "figure"]
+
+
+@pytest.mark.django_db
+def test_long_table_keeps_the_papers_own_rows_listed_last():
+    """Attention's Table 2 lists 8 baselines, then Transformer base and big; the chart must keep those."""
+    p = Paper.objects.create(arxiv_id="4", title="T", pdf_url="x")
+    rows = [[f"Baseline {i}", f"{23 + i * 0.3:.2f}"] for i in range(8)] + [["Transformer (base)", "27.3"], ["Transformer (big)", "28.4"]]
+    ResultTable.objects.create(paper=p, caption="Table 2", columns=["Model", "BLEU EN-DE"], rows=rows, source_page=8)
+    Metric.objects.create(paper=p, name="BLEU", higher_is_better=True, explanation="overlap", source_page=8)
+    chart = results_chart(p)
+    labels = [b["label"] for b in chart["bars"]]
+    assert len(labels) == 8
+    assert labels[-2:] == ["Transformer (base)", "Transformer (big)"]
+    assert chart["bars"][chart["best"]]["text"] == "28.4"
