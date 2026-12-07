@@ -14,6 +14,8 @@ env = environ.Env(
     OLLAMA_MODEL=(str, "qwen2.5:7b"),
     FEED_BACKEND=(str, "seed"),
     X_BEARER_TOKEN=(str, ""),
+    FIRECRAWL_API_KEY=(str, ""),
+    FIRECRAWL_ENABLED=(bool, True),
     OPENALEX_API_KEY=(str, ""),
     SEMANTIC_SCHOLAR_API_KEY=(str, ""),
     VOICE_BACKEND=(str, "kokoro"),
@@ -44,6 +46,7 @@ INSTALLED_APPS = [
     "teams",
     "ideas",
     "experiments",
+    "daily",
     "weekly",
     "llm",
     "papers",
@@ -183,6 +186,9 @@ KOKORO_VOICE = env("KOKORO_VOICE")
 # Feed: "seed" uses feed/fixtures/seed_posts.json, "x" calls the paid X API
 FEED_BACKEND = env("FEED_BACKEND")
 X_BEARER_TOKEN = env("X_BEARER_TOKEN")
+# Daily papers: trending lists are scraped with Firecrawl (works without a key at a low rate limit).
+FIRECRAWL_API_KEY = env("FIRECRAWL_API_KEY")
+FIRECRAWL_ENABLED = env("FIRECRAWL_ENABLED")
 # Optional: OpenAlex works without a key, but a free key raises the daily budget 10x.
 OPENALEX_API_KEY = env("OPENALEX_API_KEY")
 # Optional: without a key Semantic Scholar shares one rate limit with everyone and often answers 429.

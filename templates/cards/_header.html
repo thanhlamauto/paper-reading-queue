@@ -9,6 +9,7 @@
   <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == 'card' %} aria-current="page"{% endif %}>Overview</a>
   <a href="{% url 'cards:results' paper.arxiv_id %}"{% if tab == 'results' %} aria-current="page"{% endif %}>Results</a>
   <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Videos</a>
+  {% if paper.card_status == "ready" %}<a href="{% url 'cards:slides' paper.arxiv_id %}">Slides</a>{% endif %}
 </nav>
 {% if paper.card_status == "pending" %}
   <div class="notice busy" role="status">Reading the paper and building its card. This takes about a minute; refresh to see it.</div>

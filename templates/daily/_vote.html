@@ -1,0 +1,5 @@
+<form class="vote" method="post" action="{% url 'daily:upvote' team.slug item.pk %}" hx-post="{% url 'daily:upvote' team.slug item.pk %}" hx-swap="outerHTML">{% csrf_token %}
+  <button class="vote-btn{% if voted %} on{% endif %}" aria-pressed="{% if voted %}true{% else %}false{% endif %}" aria-label="{% if voted %}Remove your upvote{% else %}Upvote{% endif %}: {{ item.paper.title }}">
+    <span class="arrow" aria-hidden="true"></span><span class="n">{{ votes }}</span>
+  </button>
+</form>

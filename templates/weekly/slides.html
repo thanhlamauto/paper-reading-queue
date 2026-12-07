@@ -84,29 +84,6 @@
   <button id="next" aria-label="Next slide">Next</button>
   <button id="print">Save as PDF</button>
 </nav>
-<script>
-(() => {
-  const slides = [...document.querySelectorAll('.slide')];
-  let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || '1', 10) - 1));
-  const pos = document.getElementById('pos');
-  function show(n) {
-    i = Math.max(0, Math.min(slides.length - 1, n));
-    slides.forEach((s, k) => s.classList.toggle('on', k === i));
-    pos.textContent = (i + 1) + ' / ' + slides.length;
-    history.replaceState(null, '', '#' + (i + 1));
-  }
-  document.getElementById('prev').onclick = () => show(i - 1);
-  document.getElementById('next').onclick = () => show(i + 1);
-  document.getElementById('print').onclick = () => window.print();
-  document.addEventListener('keydown', e => {
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
-    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
-    if (e.key === 'Home') show(0);
-    if (e.key === 'End') show(slides.length - 1);
-    if (e.key === 'f') document.documentElement.requestFullscreen?.();
-  });
-  show(i);
-})();
-</script>
+<script src="{% static 'js/slides.js' %}"></script>
 </body>
 </html>

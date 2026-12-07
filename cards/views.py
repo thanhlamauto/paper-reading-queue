@@ -109,3 +109,25 @@ def related(request, arxiv_id: str):
         queued = set(QueueItem.objects.filter(user=request.user, paper__arxiv_id__in=ids).values_list("paper__arxiv_id", flat=True))
     known = set(Paper.objects.filter(arxiv_id__in=ids, card_status="ready").values_list("arxiv_id", flat=True))
     return render(request, "cards/_related.html", {"paper": paper, "refs": paper.related or [], "error": error, "queued": queued, "known": known})
+
+
+def slides(request, arxiv_id: str):
+    """A short deck for presenting the paper at the team meeting, built from its card: no extra model call."""
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    if paper.card_status != "ready":
+        return redirect("cards:card", arxiv_id=arxiv_id)
+    s = paper.summary or {}
+    sections = s.get("overview") or _fallback_overview(s)
+    asks = []
+    from teams.service import current_team
+
+    team = current_team(request) if request.user.is_authenticated else None
+    if team:
+        from ideas.models import Comment
+
+        asks = list(Comment.objects.filter(team=team, paper=paper, parent__isnull=True).select_related("author")
+                    .order_by("-created_at")[:6])
+    return render(request, "cards/slides.html", {
+        "paper": paper, "sections": sections[:6], "table": paper.result_tables.first(),
+        "analysis": s.get("analysis") or [], "asks": asks,
+    })

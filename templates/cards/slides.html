@@ -1,0 +1,61 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slides · {{ paper.title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="{% static 'css/slides.css' %}">
+</head>
+<body>
+<div class="deck" id="deck">
+  <section class="slide title paper-title">
+    <p class="kicker">arXiv {{ paper.arxiv_id }}{% if paper.published %}, {{ paper.published|date:"F Y" }}{% endif %}</p>
+    <h1 class="paper-h1">{{ paper.title }}</h1>
+    <p class="sub">{{ paper.authors|slice:":6"|join:", " }}{% if paper.authors|length > 6 %}, and others{% endif %}</p>
+  </section>
+
+  {% for sec in sections %}
+  <section class="slide text">
+    <header><span class="who">{{ sec.heading }}</span><span class="n">{{ forloop.counter }} of {{ sections|length }}</span></header>
+    <div class="text-body{% if forloop.first and paper.thumbnail %} with-fig{% endif %}">
+      <ul class="points">{% for p in sec.paragraphs %}{% if forloop.counter <= 4 %}<li>{{ p.text }}{% if p.source_page %} <span class="page">p. {{ p.source_page }}</span>{% endif %}</li>{% endif %}{% endfor %}</ul>
+      {% if forloop.first and paper.thumbnail %}<figure class="paper-fig"><img src="{{ paper.thumbnail.url }}" alt="Main figure of the paper"></figure>{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if table %}
+  <section class="slide table-slide">
+    <header><span class="who">Main result</span><span class="n">Table on p. {{ table.source_page }}</span></header>
+    <p class="caption">{{ table.caption|truncatewords:40 }}</p>
+    <div class="tbl"><table><thead><tr>{% for c in table.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table.rows|slice:":10" %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endif %}
+
+  {% if analysis %}
+  <section class="slide text">
+    <header><span class="who">What the results show, and what they don't</span></header>
+    <ul class="points">{% for p in analysis %}<li>{{ p.text }}{% if p.source_page %} <span class="page">p. {{ p.source_page }}</span>{% endif %}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <section class="slide end">
+    <h1>For discussion</h1>
+    {% if asks %}<ul class="nexts">{% for c in asks %}<li><strong>{{ c.author.get_full_name|default:c.author.email }}</strong>{% if c.quote %}<em>“{{ c.quote|truncatewords:20 }}”</em> {% endif %}{{ c.body|truncatewords:40 }}</li>{% endfor %}</ul>
+    {% else %}<p class="sub">What would we try first if this holds up? What would make us doubt it?</p>{% endif %}
+  </section>
+</div>
+<nav class="controls" aria-label="Slides">
+  <a href="{% url 'cards:card' paper.arxiv_id %}">Back to the paper</a>
+  <span id="pos" aria-live="polite"></span>
+  <button id="prev" aria-label="Previous slide">Previous</button>
+  <button id="next" aria-label="Next slide">Next</button>
+  <button id="print">Save as PDF</button>
+</nav>
+<script src="{% static 'js/slides.js' %}"></script>
+</body>
+</html>

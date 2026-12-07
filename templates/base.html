@@ -36,8 +36,9 @@
     <nav class="side-nav" aria-label="Main">
       {% if user.is_authenticated and team %}
       <p class="side-group">{{ team.name }}</p>
-      {% url 'weekly:week' team.slug as week_url %}{% url 'ideas:list' team.slug as ideas_url %}{% url 'experiments:list' team.slug as exp_url %}
+      {% url 'weekly:week' team.slug as week_url %}{% url 'ideas:list' team.slug as ideas_url %}{% url 'experiments:list' team.slug as exp_url %}{% url 'daily:list' team.slug as daily_url %}
       <a href="{{ week_url }}"{% if p == week_url %} aria-current="page"{% endif %}><span class="ico i-week" aria-hidden="true"></span>This week</a>
+      <a href="{{ daily_url }}"{% if daily_url in p %} aria-current="page"{% endif %}><span class="ico i-daily" aria-hidden="true"></span>Daily papers</a>
       <a href="{{ ideas_url }}"{% if ideas_url in p %} aria-current="page"{% endif %}><span class="ico i-idea" aria-hidden="true"></span>Ideas</a>
       <a href="{{ exp_url }}"{% if exp_url in p %} aria-current="page"{% endif %}><span class="ico i-exp" aria-hidden="true"></span>Experiments</a>
       <a href="{% url 'teams:detail' team.slug %}"{% if p == team.get_absolute_url %} aria-current="page"{% endif %}><span class="ico i-team" aria-hidden="true"></span>Team</a>
