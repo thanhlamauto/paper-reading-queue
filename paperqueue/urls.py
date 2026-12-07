@@ -11,7 +11,7 @@ from teams.service import current_team
 def home(request):
     team = current_team(request)
     if team:
-        return redirect(team)
+        return redirect("weekly:week", slug=team.slug)
     if request.user.is_authenticated:
         return redirect("teams:new")
     return redirect("explore")
@@ -28,6 +28,8 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("me/", include("accounts.urls")),
     path("teams/", include("teams.urls")),
+    path("t/<slug:slug>/", include("ideas.urls")),
+    path("t/<slug:slug>/", include("weekly.urls")),
     path("explore/", explore, name="explore"),
     path("search/", include("papers.urls")),
     path("queue/", include("reading.urls")),

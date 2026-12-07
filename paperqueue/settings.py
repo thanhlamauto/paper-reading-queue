@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.github",
     "accounts",
     "teams",
+    "ideas",
+    "weekly",
     "llm",
     "papers",
     "reading",

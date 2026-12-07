@@ -40,7 +40,7 @@ def test_slugs_stay_unique(lam):
 def test_home_goes_to_team_or_to_create_one(client, lam):
     assert client.get("/")["Location"] == reverse("teams:new")
     team = make_team(lam)
-    assert client.get("/")["Location"] == team.get_absolute_url()
+    assert client.get("/")["Location"] == reverse("weekly:week", args=[team.slug])
 
 
 def test_non_members_cannot_see_a_team(client, lam):
@@ -96,9 +96,9 @@ def test_only_owner_invites_and_removes(client, lam):
 def test_switch_team_changes_current_team(client, lam):
     a, b = make_team(lam, "A"), make_team(lam, "B")
     client.post(reverse("teams:switch", args=[b.slug]))
-    assert client.get("/")["Location"] == b.get_absolute_url()
+    assert client.get("/")["Location"] == reverse("weekly:week", args=[b.slug])
     client.post(reverse("teams:switch", args=[a.slug]))
-    assert client.get("/")["Location"] == a.get_absolute_url()
+    assert client.get("/")["Location"] == reverse("weekly:week", args=[a.slug])
 
 
 def test_last_member_leaving_deletes_team(client, lam):

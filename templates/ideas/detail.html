@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ idea.title }} · {{ team.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'ideas:list' team.slug %}">Ideas</a></p>
+<div class="idea-head">
+  <span class="status s-{{ idea.status }}">{{ idea.get_status_display }}</span>
+  <h1>{{ idea.title }}</h1>
+  <p class="muted">Proposed by {{ idea.author.get_full_name|default:idea.author.email }} on {{ idea.created_at|date:"M j, Y" }}</p>
+</div>
+<div class="cols">
+  <div>
+    <section class="panel">
+      <h2>Hypothesis</h2>
+      <div class="prose-text">{{ idea.hypothesis|linebreaks }}</div>
+      <form method="post" action="{% url 'ideas:status' team.slug idea.pk %}" class="status-moves">{% csrf_token %}
+        <span class="muted small">Move to</span>
+        {% for s, label in idea.next_statuses %}<button class="quiet" name="status" value="{{ s }}">{{ label }}</button>{% endfor %}
+      </form>
+    </section>
+    <section>
+      <h2>Discussion</h2>
+      {% include "ideas/_thread.html" %}
+    </section>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Papers</h2>
+      <ul class="mini-papers">
+        {% for p in papers %}
+        <li><a href="{% url 'cards:card' p.arxiv_id %}">{{ p.title }}</a>
+          <form method="post" action="{% url 'ideas:unlink' team.slug idea.pk p.pk %}">{% csrf_token %}<button class="link small" aria-label="Unlink {{ p.title }}">Unlink</button></form></li>
+        {% empty %}<li class="muted small">No papers linked.</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'ideas:link' team.slug idea.pk %}" class="inline-form">{% csrf_token %}
+        <input type="text" name="papers" placeholder="arXiv id or link" aria-label="arXiv id or link">
+        <button class="quiet">Link</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Experiments</h2>
+      <p class="muted small">Runs uploaded for this idea will show here.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

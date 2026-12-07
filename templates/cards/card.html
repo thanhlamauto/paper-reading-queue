@@ -40,7 +40,14 @@
     <div class="panel-switch" role="tablist">
       <button type="button" role="tab" aria-selected="true" aria-controls="pane-pdf" id="tab-pdf">PDF</button>
       <button type="button" role="tab" aria-selected="false" aria-controls="pane-ask" id="tab-ask">Ask this paper</button>
+      {% if team %}<button type="button" role="tab" aria-selected="false" aria-controls="pane-discuss" id="tab-discuss">Discuss</button>{% endif %}
     </div>
+    {% if team %}
+    <div class="pane" id="pane-discuss" role="tabpanel" aria-labelledby="tab-discuss" hidden>
+      <p class="small muted">{{ team.name }} only. Select a sentence in the overview to discuss that passage. <a href="{% url 'ideas:new' team.slug %}?paper={{ paper.arxiv_id }}">Start an idea from this paper</a></p>
+      <div hx-get="{% url 'ideas:paper_thread' team.slug paper.arxiv_id %}" hx-trigger="load" hx-swap="outerHTML"><p class="muted small busy">Loading the discussion.</p></div>
+    </div>
+    {% endif %}
     <div class="pane" id="pane-pdf" role="tabpanel" aria-labelledby="tab-pdf">
       {% if paper.pdf_file %}
       <iframe id="pdf-frame" title="PDF of {{ paper.title }}" src="{{ paper.pdf_file.url }}#view=FitH" data-src="{{ paper.pdf_file.url }}"></iframe>
@@ -84,8 +91,40 @@
     if (!a || !frame || window.matchMedia('(max-width: 1100px)').matches) return;
     e.preventDefault();
     show('pane-pdf');
-    frame.src = frame.dataset.src + '?p=' + a.dataset.page + '#page=' + a.dataset.page + '&view=FitH';
+    frame.src = frame.dataset.src + (frame.dataset.src.includes('?') ? '&' : '?') + 'p=' + a.dataset.page + '#page=' + a.dataset.page + '&view=FitH';
   });
+  // Select a passage in the overview to discuss it with the team.
+  const overview = document.getElementById('overview');
+  const discussTab = document.getElementById('tab-discuss');
+  if (overview && discussTab) {
+    const pop = document.createElement('button');
+    pop.type = 'button'; pop.className = 'quote-pop'; pop.textContent = 'Discuss this passage'; pop.hidden = true;
+    document.body.appendChild(pop);
+    let picked = null;
+    overview.addEventListener('mouseup', () => {
+      const sel = window.getSelection();
+      const text = sel ? sel.toString().trim() : '';
+      if (text.length < 8 || !overview.contains(sel.anchorNode)) { pop.hidden = true; return; }
+      const block = sel.anchorNode.parentElement.closest('p, li, figcaption, section');
+      const cite = block && block.querySelector('a.cite');
+      picked = {text: text.slice(0, 1500), page: cite ? cite.dataset.page : ''};
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      pop.style.top = (window.scrollY + r.bottom + 8) + 'px';
+      pop.style.left = (window.scrollX + r.left) + 'px';
+      pop.hidden = false;
+    });
+    document.addEventListener('mousedown', (e) => { if (e.target !== pop) pop.hidden = true; });
+    pop.addEventListener('click', () => {
+      pop.hidden = true;
+      show('pane-discuss');
+      const form = document.querySelector('#pane-discuss form.new-comment');
+      if (!form || !picked) return;
+      form.quote.value = picked.text; form.page.value = picked.page;
+      const q = form.querySelector('.pending-quote');
+      q.textContent = picked.text + (picked.page ? '  (p. ' + picked.page + ')' : ''); q.hidden = false;
+      form.body.focus();
+    });
+  }
 })();
 </script>
 {% endblock %}
