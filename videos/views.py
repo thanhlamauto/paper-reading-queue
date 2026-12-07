@@ -19,7 +19,14 @@ def paper_videos(request, arxiv_id: str):
     jobs = {j.mode: j for j in VideoJob.objects.filter(paper=paper).order_by("created_at")}
     modes = [{"key": k, "label": label, "video": videos.get(k), "job": jobs.get(k)} for k, label in MODES if k in OFFERED_MODES]
     item = QueueItem.objects.filter(user=request.user, paper=paper).first() if request.user.is_authenticated else None
-    return render(request, "videos/paper.html", {"paper": paper, "modes": modes, "tab": "video", "item": item, "statuses": QueueItem.STATUS})
+    from django.conf import settings
+
+    from .models import AgentConnection
+
+    byo = settings.VIDEO_BACKEND == "skill"
+    agent = AgentConnection.objects.filter(user=request.user).first() if byo and request.user.is_authenticated else None
+    return render(request, "videos/paper.html", {"paper": paper, "modes": modes, "tab": "video", "item": item,
+                                                 "statuses": QueueItem.STATUS, "byo": byo, "agent": agent})
 
 
 @login_required
@@ -48,3 +55,38 @@ def retry(request, pk: int):
     job = get_object_or_404(VideoJob, pk=pk, state="failed")
     service.retry(job)
     return redirect("videos:paper", arxiv_id=job.paper.arxiv_id)
+
+
+@login_required
+def connect_claude(request):
+    """Bring your own Claude: make a key for the video agent that runs on the reader's own computer."""
+    from django.conf import settings
+
+    from .models import AgentConnection
+
+    conn = AgentConnection.objects.filter(user=request.user).first()
+    new_key = ""
+    if request.method == "POST":
+        if request.POST.get("action") == "disconnect":
+            AgentConnection.objects.filter(user=request.user).delete()
+            messages.success(request, "Your Claude is disconnected. The old key no longer works.")
+            return redirect("videos:connect")
+        import secrets
+
+        new_key = "lw_" + secrets.token_urlsafe(32)
+        AgentConnection.objects.update_or_create(user=request.user, defaults={"key_hash": AgentConnection.hash(new_key), "last_seen_at": None})
+        conn = AgentConnection.objects.get(user=request.user)
+    return render(request, "videos/connect.html", {
+        "conn": conn, "new_key": new_key, "site": request.build_absolute_uri("/").rstrip("/"),
+        "enabled": settings.VIDEO_BACKEND == "skill",
+    })
+
+
+def agent_script(request):
+    """The video agent itself, so a reader can download it from the Connect Claude page."""
+    from pathlib import Path
+
+    from django.conf import settings
+    from django.http import FileResponse
+
+    return FileResponse(open(Path(settings.BASE_DIR) / "tools" / "video_agent.py", "rb"), as_attachment=True, filename="video_agent.py")

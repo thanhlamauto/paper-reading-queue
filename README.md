@@ -80,6 +80,28 @@ bash deploy/gcp/deploy.sh
 
 It creates an e2-medium VM in Singapore, starts everything with HTTPS at `https://<ip>.sslip.io`, seeds the demo reader, and asks for your Gemini key with hidden input (it goes only to the VM's `.env`). Stop the VM when you don't need it to save credits: `gcloud compute instances stop paper-queue --zone asia-southeast1-b`.
 
+## Overview videos with your own Claude
+
+With `VIDEO_BACKEND=skill`, the site doesn't render videos itself. Each reader connects their own Claude, the way
+OpenResearch-style tools do: on **Connect your Claude** (`/videos/connect/`) they make a key, then run a small agent on
+their own computer that is signed in to their Claude Code. The agent takes the videos that reader asked for, makes each
+one with the [explainer-video](https://github.com/manoletre/explainer-video) skill (script, Remotion or Manim
+animation, Kokoro voice timed to the words), and uploads the MP4, subtitles and chapters.
+
+On the reader's computer, once:
+
+```bash
+brew install ffmpeg uv node                       # or the Linux equivalents
+git clone https://github.com/manoletre/explainer-video ~/.claude/skills/explainer-video   # then its own setup step
+curl -O <site>/videos/agent/video_agent.py         # or tools/video_agent.py from this repo
+LAYERWISE_URL=<site> VIDEO_AGENT_TOKEN=<key> python3 video_agent.py
+```
+
+A video takes 15 to 30 minutes and uses the reader's Claude plan. The agent runs `claude -p` with the tools Read, Write,
+Edit, Glob, Grep, WebFetch, Skill and Bash, inside its own folder (`~/layerwise-video-jobs`). Jobs that stop
+reporting for 2 hours are marked failed and can be retried. With `VIDEO_BACKEND=pipeline` (the default) the worker
+makes the videos itself with Manim, as before.
+
 ## Tests
 
 ```bash
@@ -96,6 +118,7 @@ Tests never call the network: they use `LLM_BACKEND=fake` and fixtures in `tests
 | `LLM_BACKEND` | `gemini` | `gemini`, `ollama` or `fake` |
 | `GEMINI_API_KEY` | empty | from AI Studio |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | any Gemini model your key can use |
+| `VIDEO_BACKEND` | `pipeline` | `pipeline` (the worker renders with Manim) or `skill` (each reader's own Claude makes videos; see above) |
 | `VOICE_BACKEND` | `kokoro` | `kokoro` (local voice) or `silent` (timed silence, no model download) |
 | `FEED_BACKEND` | `seed` | `seed` (sample posts) or `x` (paid X API, needs `X_BEARER_TOKEN`) |
 | `OPENALEX_API_KEY` | empty | Optional free key for OpenAlex search; works without one for light use |

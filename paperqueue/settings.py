@@ -17,6 +17,7 @@ env = environ.Env(
     OPENALEX_API_KEY=(str, ""),
     SEMANTIC_SCHOLAR_API_KEY=(str, ""),
     VOICE_BACKEND=(str, "kokoro"),
+    VIDEO_BACKEND=(str, "pipeline"),
     KOKORO_VOICE=(str, "af_heart"),
 )
 environ.Env.read_env(BASE_DIR / ".env")
@@ -106,6 +107,12 @@ OLLAMA_MODEL = env("OLLAMA_MODEL")
 
 # Video narration: "kokoro" (local model) or "silent" (timed silence, for tests)
 VOICE_BACKEND = env("VOICE_BACKEND")
+# "pipeline": the worker renders videos itself (Manim). "skill": each reader connects their own Claude: a video
+# agent on their computer (Claude Code with the explainer-video skill, tools/video_agent.py) takes the jobs that
+# reader asked for through /videos/agent/ and uploads the result.
+VIDEO_BACKEND = env("VIDEO_BACKEND")
+# A skill run takes much longer than the built-in pipeline; give it longer before a job counts as stuck.
+VIDEO_STALE_MINUTES = 120 if VIDEO_BACKEND == "skill" else 30
 KOKORO_VOICE = env("KOKORO_VOICE")
 
 # Feed: "seed" uses feed/fixtures/seed_posts.json, "x" calls the paid X API

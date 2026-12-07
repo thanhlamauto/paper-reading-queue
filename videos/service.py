@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django_q.tasks import async_task
@@ -11,6 +12,8 @@ from .states import advance
 
 
 def _start(job: VideoJob) -> None:
+    if settings.VIDEO_BACKEND == "skill":
+        return  # the video agent on the host picks queued jobs up itself (videos/agent_api.py)
     transaction.on_commit(lambda: async_task("videos.tasks.run_video_job", job.pk, task_name=f"video-{job.pk}"))
 
 
@@ -40,8 +43,9 @@ def retry(job: VideoJob) -> VideoJob:
     return job
 
 
-def sweep_stale(minutes: int = 30) -> int:
+def sweep_stale(minutes: int | None = None) -> int:
     """Jobs whose worker died stay stuck; mark them failed so they can be retried."""
+    minutes = minutes or settings.VIDEO_STALE_MINUTES
     cutoff = timezone.now() - timedelta(minutes=minutes)
     return (
         VideoJob.objects.exclude(state__in=TERMINAL)

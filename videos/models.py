@@ -66,3 +66,30 @@ def _delete_files(sender, instance: Video, **kwargs) -> None:
     for f in (instance.mp4, instance.subtitles):
         if f:
             f.delete(save=False)
+
+
+class AgentConnection(models.Model):
+    """A reader's own Claude, connected to the site (Bring your own Claude).
+
+    The reader runs tools/video_agent.py on their computer, signed in to their own Claude Code. The agent
+    authenticates with this key and makes the videos that reader asks for. Only a hash of the key is kept.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent")
+    key_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    @staticmethod
+    def hash(key: str) -> str:
+        import hashlib
+
+        return hashlib.sha256(key.encode()).hexdigest()
+
+    @property
+    def online(self) -> bool:
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        return bool(self.last_seen_at and timezone.now() - self.last_seen_at < timedelta(minutes=5))

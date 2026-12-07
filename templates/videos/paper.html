@@ -20,11 +20,15 @@
   {% elif m.job and m.job.state != "ready" %}
     {% include "videos/_job_status.html" with job=m.job %}
   {% elif user.is_authenticated %}
-    {% if paper.card_status == "ready" %}
+    {% if byo and not agent %}
+      <p>Videos are made by your own Claude. <a class="button" href="{% url 'videos:connect' %}">Connect your Claude</a></p>
+      <p class="small muted">Claude Code on your computer reads the paper and makes the video with the explainer-video skill, using your own Claude plan.</p>
+    {% elif paper.card_status == "ready" %}
+      {% if byo and not agent.online %}<p class="notice small">Your video agent has not checked in for a while. Start it on your computer (see <a href="{% url 'videos:connect' %}">Connect Claude</a>); the video starts when it does.</p>{% endif %}
       <form method="post" action="{% url 'videos:request' paper.arxiv_id %}">{% csrf_token %}
         <input type="hidden" name="mode" value="{{ m.key }}"><button>Make this video</button>
       </form>
-      <p class="small muted">Takes a few minutes. You can leave this page; anyone who queues this paper gets the same video.</p>
+      <p class="small muted">{% if byo %}Takes 15 to 30 minutes on your computer.{% else %}Takes a few minutes.{% endif %} You can leave this page; anyone who queues this paper gets the same video.</p>
     {% else %}<p class="muted">You can make this video once the paper's card is ready.</p>{% endif %}
   {% else %}<p class="muted"><a href="{% url 'login' %}">Log in</a> to make this video.</p>{% endif %}
 </section>
