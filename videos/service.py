@@ -14,7 +14,7 @@ def _start(job: VideoJob) -> None:
     transaction.on_commit(lambda: async_task("videos.tasks.run_video_job", job.pk, task_name=f"video-{job.pk}"))
 
 
-def request_video(user, paper: Paper, mode: str = "detailed") -> Video | VideoJob:
+def request_video(user, paper: Paper, mode: str = "high_level") -> Video | VideoJob:
     """Return the finished video, or the job making it. Readers share both."""
     video = Video.objects.filter(paper=paper, mode=mode).first()
     if video:

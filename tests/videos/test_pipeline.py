@@ -102,7 +102,7 @@ def test_run_job_makes_video_with_chapters(paper, monkeypatch, tmp_path):
     tasks.run_video_job(job.pk)
     job.refresh_from_db()
     assert job.state == "ready", job.error
-    video = Video.objects.get(paper=paper, mode="detailed")
+    video = Video.objects.get(paper=paper, mode="high_level")
     titles = [c["title"] for c in video.chapters]
-    assert "Multi-head attention" in titles
+    assert titles[:3] == ["Introduction", "Motivation", "Architecture"]
     assert video.chapters[0]["start_s"] == 0

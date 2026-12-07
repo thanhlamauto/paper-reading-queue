@@ -8,16 +8,16 @@ from papers.models import Paper
 from reading.models import QueueItem
 
 from . import service
-from .models import MODES, TERMINAL, Video, VideoJob
+from .models import MODES, OFFERED_MODES, TERMINAL, Video, VideoJob
 
-MODE_KEYS = dict(MODES)
+MODE_KEYS = {k: label for k, label in MODES if k in OFFERED_MODES}
 
 
 def paper_videos(request, arxiv_id: str):
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
     videos = {v.mode: v for v in Video.objects.filter(paper=paper)}
     jobs = {j.mode: j for j in VideoJob.objects.filter(paper=paper).order_by("created_at")}
-    modes = [{"key": k, "label": label, "video": videos.get(k), "job": jobs.get(k)} for k, label in MODES]
+    modes = [{"key": k, "label": label, "video": videos.get(k), "job": jobs.get(k)} for k, label in MODES if k in OFFERED_MODES]
     item = QueueItem.objects.filter(user=request.user, paper=paper).first() if request.user.is_authenticated else None
     return render(request, "videos/paper.html", {"paper": paper, "modes": modes, "tab": "video", "item": item, "statuses": QueueItem.STATUS})
 
@@ -26,7 +26,7 @@ def paper_videos(request, arxiv_id: str):
 @require_POST
 def request_video(request, arxiv_id: str):
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
-    mode = request.POST.get("mode", "detailed")
+    mode = request.POST.get("mode", "high_level")
     if mode not in MODE_KEYS:
         return HttpResponseBadRequest("Unknown video mode")
     if paper.card_status != "ready":

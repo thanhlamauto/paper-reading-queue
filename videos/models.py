@@ -6,7 +6,9 @@ from django.db.models import Q
 
 from papers.models import Paper
 
-MODES = [("detailed", "Detailed (each component with layer dimensions)"), ("high_level", "High-level (motivation and design)")]
+MODES = [("detailed", "Detailed (each component with layer dimensions)"), ("high_level", "Overview (motivation and design)")]
+# Only the overview video is offered for now; detailed videos already made stay in the database.
+OFFERED_MODES = ["high_level"]
 STATES = [
     ("queued", "Queued"),
     ("scripting", "Writing the script"),
@@ -20,7 +22,7 @@ TERMINAL = ("ready", "failed")
 
 class VideoJob(models.Model):
     paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="video_jobs")
-    mode = models.CharField(max_length=12, choices=MODES, default="detailed")
+    mode = models.CharField(max_length=12, choices=MODES, default="high_level")
     state = models.CharField(max_length=10, choices=STATES, default="queued")
     error = models.TextField(blank=True)
     attempts = models.PositiveIntegerField(default=0)
@@ -46,7 +48,7 @@ class VideoJob(models.Model):
 
 class Video(models.Model):
     paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="videos")
-    mode = models.CharField(max_length=12, choices=MODES, default="detailed")
+    mode = models.CharField(max_length=12, choices=MODES, default="high_level")
     mp4 = models.FileField(upload_to="videos/", blank=True)
     subtitles = models.FileField(upload_to="videos/", blank=True)
     duration_s = models.FloatField(default=0)

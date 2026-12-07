@@ -51,10 +51,10 @@ def test_failure_records_error(paper):
     assert (job.state, job.error) == ("failed", "boom")
 
 
-def test_default_mode_is_detailed(paper, lam, no_worker):
+def test_default_mode_is_the_overview(paper, lam, no_worker):
     job = service.request_video(lam, paper)
     assert isinstance(job, VideoJob)
-    assert job.mode == "detailed"
+    assert job.mode == "high_level"
     assert no_worker == [job.pk]
 
 
@@ -102,7 +102,7 @@ def test_failed_job_does_not_block_new_request(paper, lam):
 def test_sweep_fails_stale_rendering_job(paper):
     job = VideoJob.objects.create(paper=paper, state="rendering")
     VideoJob.objects.filter(pk=job.pk).update(updated_at=timezone.now() - timedelta(minutes=31))
-    fresh = VideoJob.objects.create(paper=paper, mode="high_level", state="voicing")
+    fresh = VideoJob.objects.create(paper=paper, mode="detailed", state="voicing")
     assert service.sweep_stale(30) == 1
     job.refresh_from_db()
     fresh.refresh_from_db()

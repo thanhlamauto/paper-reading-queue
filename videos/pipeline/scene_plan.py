@@ -155,7 +155,7 @@ def _short(text: str, words: int = 6) -> str:
     return " ".join(parts[:words]) + ("…" if len(parts) > words else "")
 
 
-def plan_scenes(paper: Paper, mode: str = "detailed", workdir: Path | None = None) -> list[Scene]:
+def plan_scenes(paper: Paper, mode: str = "high_level", workdir: Path | None = None) -> list[Scene]:
     figures = []
     if workdir and paper.pdf_file:
         try:

@@ -27,10 +27,10 @@ def lam_client(client):
     return client
 
 
-def test_request_defaults_to_detailed(lam_client, paper):
+def test_request_defaults_to_overview(lam_client, paper):
     response = lam_client.post(reverse("videos:request", args=[paper.arxiv_id]))
     assert response.status_code == 302
-    assert VideoJob.objects.get().mode == "detailed"
+    assert VideoJob.objects.get().mode == "high_level"
 
 
 def test_request_high_level(lam_client, paper):
@@ -92,7 +92,7 @@ def test_guest_cannot_request_video(client, paper):
 
 
 def test_paper_page_shows_player_with_chapters(client, paper):
-    Video.objects.create(paper=paper, mode="detailed", duration_s=60, mp4="videos/x.mp4", chapters=[{"title": "Multi-head attention", "start_s": 24.3}])
+    Video.objects.create(paper=paper, mode="high_level", duration_s=60, mp4="videos/x.mp4", chapters=[{"title": "Multi-head attention", "start_s": 24.3}])
     html = client.get(reverse("videos:paper", args=[paper.arxiv_id])).content.decode()
     assert "<video" in html
     assert "Multi-head attention" in html

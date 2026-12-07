@@ -5,8 +5,8 @@
 {% for m in modes %}
 <section class="video-mode" aria-labelledby="mode-{{ m.key }}">
   <header>
-    <h2 id="mode-{{ m.key }}">{% if m.key == "detailed" %}Detailed{% else %}High-level{% endif %}</h2>
-    <span class="muted small">{% if m.key == "detailed" %}Every component, with how tensor shapes change through each layer{% else %}Motivation and overall design, no layer dimensions{% endif %}</span>
+    <h2 id="mode-{{ m.key }}">Overview video</h2>
+    <span class="muted small">The problem, the key idea and the main result, in about two minutes</span>
   </header>
   {% if m.video %}
     <video controls preload="metadata" src="{{ m.video.mp4.url }}" id="player-{{ m.key }}">

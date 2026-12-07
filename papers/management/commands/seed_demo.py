@@ -56,8 +56,8 @@ class Command(BaseCommand):
 
             for meta in DEMO_PAPERS:
                 paper = Paper.objects.get(arxiv_id=meta.arxiv_id)
-                if paper.card_status == "ready" and not paper.videos.filter(mode="detailed").exists():
+                if paper.card_status == "ready" and not paper.videos.filter(mode="high_level").exists():
                     self.stdout.write(f"Rendering Detailed video for {meta.arxiv_id}…")
-                    job, _ = VideoJob.objects.get_or_create(paper=paper, mode="detailed", state="queued")
+                    job, _ = VideoJob.objects.get_or_create(paper=paper, mode="high_level", state="queued")
                     run_video_job(job.pk)
         self.stdout.write(self.style.SUCCESS("Demo data ready."))
