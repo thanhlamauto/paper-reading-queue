@@ -95,7 +95,7 @@ Tests never call the network: they use `LLM_BACKEND=fake` and fixtures in `tests
 | --- | --- | --- |
 | `LLM_BACKEND` | `gemini` | `gemini`, `ollama` or `fake` |
 | `GEMINI_API_KEY` | empty | from AI Studio |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | any Gemini model your key can use |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | any Gemini model your key can use |
 | `VOICE_BACKEND` | `kokoro` | `kokoro` (local voice) or `silent` (timed silence, no model download) |
 | `FEED_BACKEND` | `seed` | `seed` (sample posts) or `x` (paid X API, needs `X_BEARER_TOKEN`) |
 | `OPENALEX_API_KEY` | empty | Optional free key for OpenAlex search; works without one for light use |
