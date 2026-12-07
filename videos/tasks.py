@@ -20,11 +20,10 @@ def run_video_job(job_id: int) -> None:
     job = VideoJob.objects.select_related("paper").get(pk=job_id)
     paper = job.paper
     try:
-        advance(job, "scripting")
-        scenes = plan_scenes(paper, job.mode)
-
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
+            advance(job, "scripting")
+            scenes = plan_scenes(paper, job.mode, workdir=tmp)
             advance(job, "voicing")
             audios, durations = [], []
             for i, scene in enumerate(scenes):
