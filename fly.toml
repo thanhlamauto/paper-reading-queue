@@ -13,7 +13,6 @@ primary_region = "sin"
   DEBUG = "false"
   VIDEO_BACKEND = "skill"
   VOICE_BACKEND = "silent"
-  ACCOUNT_EMAIL_VERIFICATION = "mandatory"
   ALLOWED_HOSTS = ".fly.dev,localhost"
   CSRF_TRUSTED_ORIGINS = "https://*.fly.dev"
 
