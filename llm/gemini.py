@@ -13,7 +13,10 @@ class GeminiService:
         key = api_key or settings.GEMINI_API_KEY
         if not key:
             raise LLMError("GEMINI_API_KEY is not set. Add it to your .env file.")
-        self.client = genai.Client(api_key=key)
+        from google.genai import types
+
+        # A hung call would hold one of the two worker slots until the 30-minute job limit; give up after 3 minutes.
+        self.client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=180_000))
         self.model = model or settings.GEMINI_MODEL
 
     def _generate(self, contents, config):
