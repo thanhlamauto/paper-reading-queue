@@ -1,0 +1,112 @@
+{% load static weeklytext expfmt %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting slides · {{ team.name }} · {{ week.label }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="{% static 'css/slides.css' %}">
+</head>
+<body>
+<div class="deck" id="deck">
+  <section class="slide title">
+    <p class="kicker">{{ team.name }}</p>
+    <h1>Weekly meeting</h1>
+    <p class="sub">{{ week.label }}</p>
+    <ul class="agenda">
+      <li>{{ updates|length }} update{{ updates|length|pluralize }}</li>
+      <li>{{ run_slides|length }} run{{ run_slides|length|pluralize }}</li>
+      <li>{{ open_q|length }} open question{{ open_q|length|pluralize }}</li>
+    </ul>
+  </section>
+
+  {% for u in updates %}
+  <section class="slide update">
+    <header><span class="who">{{ u.author.get_full_name|default:u.author.email }}</span><span class="n">{{ forloop.counter }} of {{ updates|length }}</span></header>
+    <div class="grid">
+      {% for key, label, text in u.sections %}{% if key != 'blockers' %}<div class="block b-{{ key }}"><h2>{{ label }}</h2>{{ text|bullets }}</div>{% endif %}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% for r in run_slides %}
+  <section class="slide run">
+    <header><span class="who">{{ r.e.name }}</span><span class="n">{{ r.e.uploaded_by.get_full_name|default:r.e.uploaded_by.email }}{% if r.e.idea %}, for {{ r.e.idea.title }}{% endif %} · {{ r.e.get_run_status_display }}</span></header>
+    <div class="run-body">
+      <div>
+        {% if r.e.metrics %}<dl class="metrics">{% for k, v in r.e.metrics.items %}{% if forloop.counter <= 4 %}<div><dt>{{ k }}</dt><dd>{{ v|num }}</dd></div>{% endif %}{% endfor %}</dl>{% endif %}
+        {% if r.e.summary %}<p class="summary">{{ r.e.summary|truncatewords:70 }}</p>{% endif %}
+      </div>
+      {% if r.chart %}{% with name=r.chart_name c=r.chart %}
+      <figure class="chart"><figcaption>{{ name }}</figcaption>
+        <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ name }} by step">
+          {% for t in c.yticks %}<line class="grid" x1="{{ c.plot.x0 }}" x2="{{ c.plot.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="tick" x="{{ c.plot.x0|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.label }}</text>{% endfor %}
+          {% for t in c.xticks %}<text class="tick" x="{{ t.x }}" y="{{ c.plot.y1|add:'18' }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
+          {% for s in c.series %}<path d="{{ s.d }}" fill="none" stroke="{{ s.color }}" stroke-width="2" stroke-linejoin="round"/>{% endfor %}
+        </svg>
+      </figure>{% endwith %}{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if open_q %}
+  <section class="slide asks">
+    <header><span class="who">Need help with</span></header>
+    <div class="asks-list">
+      {% for u in open_q %}<div class="block"><h2>{{ u.author.get_full_name|default:u.author.email }}</h2>{{ u.blockers|bullets }}</div>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if board %}
+  <section class="slide ideas">
+    <header><span class="who">Ideas board</span></header>
+    <div class="board">
+      {% for label, items in board %}
+      <div class="col"><h2>{{ label }}</h2><ul>{% for i in items %}<li>{{ i.title }}</li>{% empty %}<li class="none">None</li>{% endfor %}</ul></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="slide end">
+    <h1>Next steps</h1>
+    {% if updates %}<ul class="nexts">{% for u in updates %}{% if u.next.strip %}<li><strong>{{ u.author.get_full_name|default:u.author.email }}</strong>{{ u.next|bullets }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+    {% if missing %}<p class="sub">No update yet from {% for m in missing %}{{ m.user.get_full_name|default:m.user.email }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  </section>
+</div>
+<nav class="controls" aria-label="Slides">
+  <a href="{% url 'weekly:week' team.slug %}?w={{ week }}">Back to the week</a>
+  <span id="pos" aria-live="polite"></span>
+  <button id="prev" aria-label="Previous slide">Previous</button>
+  <button id="next" aria-label="Next slide">Next</button>
+  <button id="print">Save as PDF</button>
+</nav>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || '1', 10) - 1));
+  const pos = document.getElementById('pos');
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    pos.textContent = (i + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('print').onclick = () => window.print();
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+    if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  });
+  show(i);
+})();
+</script>
+</body>
+</html>

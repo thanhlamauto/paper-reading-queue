@@ -10,6 +10,7 @@ Standard library only. Your Claude (the experiment-report skill) calls it; you c
     python3 wrd_push.py curves runs/exp7/metrics.csv   # turn a CSV or JSONL log into curves JSON
     python3 wrd_push.py preview report.json [files...] # show exactly what would be uploaded
     python3 wrd_push.py push --team SLUG report.json [files...]
+    python3 wrd_push.py update --team SLUG update.json   # save a DRAFT weekly update; you publish it on the site
 
 push asks "Upload? [y/N]" when run in a terminal. When it is not (for example from Claude Code), it
 refuses unless --confirmed is given, and the skill passes --confirmed only after you said yes to the
@@ -194,6 +195,32 @@ def show(rep: dict, files: list[str], team: str | None):
     print()
 
 
+UPDATE_SECTIONS = [("done", "What I did"), ("results", "Results"), ("next", "Next"), ("blockers", "Need help with")]
+
+
+def cmd_update(a):
+    try:
+        with open(a.update) as fh:
+            upd = json.load(fh)
+    except (OSError, json.JSONDecodeError) as e:
+        die(f"cannot read {a.update}: {e}")
+    if not isinstance(upd, dict) or not any(str(upd.get(k, "")).strip() for k, _ in UPDATE_SECTIONS):
+        die("the update needs at least one of done, results, next, blockers")
+    url = os.environ.get("WRD_URL", "(WRD_URL not set)")
+    print(f"This will be saved as your DRAFT weekly update for team {a.team} on {url}"
+          + (f", week {upd['week']}" if upd.get("week") else ", this week") + ":\n")
+    for k, label in UPDATE_SECTIONS:
+        if str(upd.get(k, "")).strip():
+            print(f"  {label}\n    " + str(upd[k]).strip().replace("\n", "\n    ") + "\n")
+    if sys.stdin.isatty() and not a.confirmed:
+        if input("Save draft? [y/N] ").strip().lower() not in ("y", "yes"):
+            die("nothing sent", 0)
+    elif not a.confirmed:
+        die("not a terminal: show this preview to the member and pass --confirmed only after they agree")
+    res = call("POST", f"/api/v1/teams/{a.team}/updates", json.dumps(upd).encode(), "application/json")
+    print(f"Draft saved. Check and publish it here: {res['url']}")
+
+
 # ---------- commands ----------
 
 def cmd_teams(_):
@@ -245,6 +272,11 @@ def main():
         if name == "push":
             p.add_argument("--confirmed", action="store_true", help="the member already approved the preview")
         p.set_defaults(fn=fn)
+    u = sub.add_parser("update")
+    u.add_argument("--team", required=True)
+    u.add_argument("update")
+    u.add_argument("--confirmed", action="store_true", help="the member already approved the preview")
+    u.set_defaults(fn=cmd_update)
     a = ap.parse_args()
     a.fn(a)
 

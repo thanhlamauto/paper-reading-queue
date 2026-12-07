@@ -1,6 +1,6 @@
 ---
 name: experiment-report
-description: Use when the member asks to report, upload, share or post an experiment run (or "this week's results") to Weekly Research Discussion. Reads a run folder that already exists, summarizes it, shows a preview and uploads only after the member says yes. Never starts, resumes or changes a run.
+description: Use when the member asks to report, upload, share or post an experiment run, or to draft their weekly update, for Weekly Research Discussion. Reads a run folder that already exists, summarizes it, shows a preview and uploads only after the member says yes. Never starts, resumes or changes a run.
 ---
 
 # Report an experiment to Weekly Research Discussion
@@ -61,3 +61,18 @@ paste the key in the chat.
 8. **Upload** only after a yes: `python3 wrd_push.py push --team <slug> --confirmed report.json fig1.png ...`
    and give the member the link it prints. Pushing the same `run_key` again updates that run, so a
    running experiment can be reported again later.
+
+## Weekly update
+
+When the member asks for "my weekly update":
+
+1. Look at what they did this week: runs you reported (or run folders they point you to), their notes,
+   and what they tell you. Ask them for next steps and anything they are stuck on; do not invent them.
+2. Write `update.json` in a temporary folder with any of `done`, `results`, `next`, `blockers` (plain
+   text; start lines with "- " for a list), optional `week` ("2026-W50", default this week) and optional
+   `experiments` (ids printed by earlier pushes).
+3. Show the preview: `python3 wrd_push.py update --team <slug> update.json` prints it and stops (no
+   terminal). Show it to the member and ask "Save this as your draft update?"
+4. After a yes: `python3 wrd_push.py update --team <slug> --confirmed update.json`. It is saved as a
+   **draft**; give the member the link it prints and remind them to publish it on the site. You cannot
+   publish it, and a published update cannot be changed from here.
