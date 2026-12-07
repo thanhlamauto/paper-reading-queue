@@ -2,7 +2,8 @@
 {% block title %}Connect your Claude · Weekly Research Discussion{% endblock %}
 {% block content %}
 <h1 class="page-title">Connect your Claude</h1>
-<p class="lede">Weekly Research Discussion makes overview videos with your own Claude. A small agent runs on your computer, signed in to your Claude Code, and uses the explainer-video skill to turn each paper you pick into a narrated video. Nothing runs on your Claude plan unless you ask for a video.</p>
+<p class="lede">Your own Claude, on your own computer, can report your experiment runs to the team and make overview videos of papers. Both use the key below.</p>
+<p class="lede">Videos: Weekly Research Discussion makes overview videos with your own Claude. A small agent runs on your computer, signed in to your Claude Code, and uses the explainer-video skill to turn each paper you pick into a narrated video. Nothing runs on your Claude plan unless you ask for a video.</p>
 {% if not enabled %}<div class="notice">This site makes videos itself right now, so you don't need to connect anything.</div>{% endif %}
 
 <section class="panel">
@@ -31,4 +32,26 @@
   </ol>
   <p class="small muted">The agent only asks this site for the videos you requested, works in its own folder (~/layerwise-video-jobs), and uploads the finished MP4. Stop it with Ctrl+C at any time.</p>
 </section>
+
+<section class="panel prose" id="experiments">
+  <h2>Report experiments</h2>
+  <p>Your Claude reads a run folder you point it at, writes a short summary with the key numbers and curves, shows you a preview, and uploads only after you say yes. It never starts or changes a run.</p>
+  <ol class="setup">
+    <li>Make a key above.</li>
+    <li>Download the uploader, <a href="{% url 'api:wrd_push' %}">wrd_push.py</a>, and the skill, <a href="{% url 'api:skill' %}">SKILL.md</a>. Put the skill at <code>~/.claude/skills/experiment-report/SKILL.md</code>.</li>
+    <li>In your shell profile: <code>export WRD_URL={{ site }}</code> and <code>export WRD_KEY=&lt;your key&gt;</code>. Check with <code>python3 wrd_push.py teams</code>.</li>
+    <li>In Claude Code, ask: "Report the run in runs/exp7 to the team."</li>
+  </ol>
+</section>
+<section class="panel prose" id="experiments">
+  <h2>Report experiments</h2>
+  <p>Your Claude reads a run folder you point it at, writes a short summary with the key numbers and curves, shows you a preview, and uploads only after you say yes. It never starts or changes a run.</p>
+  <ol class="setup">
+    <li>Make a key above.</li>
+    <li>Download the uploader, <a href="{% url 'api:wrd_push' %}">wrd_push.py</a>, and the skill, <a href="{% url 'api:skill' %}">SKILL.md</a>. Put the skill at <code>~/.claude/skills/experiment-report/SKILL.md</code>.</li>
+    <li>In your shell profile: <code>export WRD_URL={{ site }}</code> and <code>export WRD_KEY=&lt;your key&gt;</code>. Check with <code>python3 wrd_push.py teams</code>.</li>
+    <li>In Claude Code, ask: "Report the run in runs/exp7 to the team."</li>
+  </ol>
+</section>
+
 {% endblock %}

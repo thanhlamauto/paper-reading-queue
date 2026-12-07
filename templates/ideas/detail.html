@@ -38,7 +38,11 @@
     </section>
     <section class="panel">
       <h2>Experiments</h2>
-      <p class="muted small">Runs uploaded for this idea will show here.</p>
+      <ul class="mini-papers">
+        {% for e in experiments %}<li><a href="{{ e.get_absolute_url }}">{{ e.name }}</a> {% include "experiments/_run_status.html" %}</li>
+        {% empty %}<li class="muted small">No runs yet. When a teammate's Claude uploads a run for this idea, it shows here.</li>{% endfor %}
+      </ul>
+      {% if experiments|length > 1 %}<a class="small" href="{% url 'experiments:list' team.slug %}?idea={{ idea.pk }}">All runs for this idea</a>{% endif %}
     </section>
   </aside>
 </div>

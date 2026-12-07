@@ -59,7 +59,8 @@ def idea_detail(request, slug, pk):
     return render(request, "ideas/detail.html", {
         "idea": idea,
         "papers": idea.papers.all(),
-        **_thread_ctx(team, idea=idea),
+        "experiments": idea.experiments.select_related("uploaded_by")[:12],
+        **thread_ctx(team, idea=idea),
     })
 
 
@@ -95,28 +96,32 @@ def idea_unlink(request, slug, pk, paper_pk):
     return redirect(idea)
 
 
-def _post(request, team, *, idea=None, paper=None):
+def _post(request, team, *, idea=None, paper=None, experiment=None):
     form = CommentForm(request.POST)
     if form.is_valid():
         parent = None
         if form.cleaned_data["parent"]:
             parent = get_object_or_404(Comment, team=team, pk=form.cleaned_data["parent"])
         try:
-            service.add_comment(team, request.user, form.cleaned_data["body"], idea=idea, paper=paper, parent=parent,
-                                page=form.cleaned_data["page"], quote=form.cleaned_data["quote"])
+            service.add_comment(team, request.user, form.cleaned_data["body"], idea=idea, paper=paper,
+                                experiment=experiment, parent=parent, page=form.cleaned_data["page"],
+                                quote=form.cleaned_data["quote"])
         except ValueError as exc:
             return HttpResponseBadRequest(str(exc))
     if request.headers.get("HX-Request"):
-        return render(request, "ideas/_thread.html", _thread_ctx(team, idea=idea, paper=paper))
-    return redirect(idea if idea else reverse("cards:card", args=[paper.arxiv_id]))
+        return render(request, "ideas/_thread.html", thread_ctx(team, idea=idea, paper=paper, experiment=experiment))
+    return redirect(idea or experiment or reverse("cards:card", args=[paper.arxiv_id]))
 
 
-def _thread_ctx(team, *, idea=None, paper=None):
+def thread_ctx(team, *, idea=None, paper=None, experiment=None):
     if idea:
         post_url = reverse("ideas:comment", args=[team.slug, idea.pk])
+    elif experiment:
+        post_url = reverse("experiments:comment", args=[team.slug, experiment.pk])
     else:
         post_url = reverse("ideas:paper_comment", args=[team.slug, paper.arxiv_id])
-    return {"comments": service.thread(team, idea=idea, paper=paper), "form": CommentForm(), "post_url": post_url,
+    return {"comments": service.thread(team, idea=idea, paper=paper, experiment=experiment), "form": CommentForm(),
+            "post_url": post_url,
             "paper": paper, "idea": idea, "t": team,
             "linked_ideas": paper.ideas.filter(team=team) if paper else None}
 
@@ -140,4 +145,4 @@ def paper_thread(request, slug, arxiv_id):
     """The team's discussion of a paper, loaded into the paper page."""
     team = _team(request, slug)
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
-    return render(request, "ideas/_thread.html", _thread_ctx(team, paper=paper))
+    return render(request, "ideas/_thread.html", thread_ctx(team, paper=paper))

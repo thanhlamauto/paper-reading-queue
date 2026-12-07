@@ -34,7 +34,11 @@
     </section>
     <section class="panel">
       <h2>Experiments</h2>
-      <p class="muted small">Results your teammates upload with their Claude will show here.</p>
+      {% if runs %}
+      <ul class="feed-list">
+        {% for e in runs %}<li>{% include "experiments/_run_status.html" %} <a href="{{ e.get_absolute_url }}">{{ e.name }}</a> <span class="muted small">{{ e.uploaded_by.get_full_name|default:e.uploaded_by.email }}{% if e.idea %}, for {{ e.idea.title|truncatechars:40 }}{% endif %}</span>{% if e.summary %}<p class="small">{{ e.summary|truncatewords:28 }}</p>{% endif %}</li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted small">No runs uploaded this week. Ask your Claude to report one: <a href="{% url 'videos:connect' %}#experiments">how</a>.</p>{% endif %}
     </section>
   </div>
   <aside>

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "accounts",
     "teams",
     "ideas",
+    "experiments",
     "weekly",
     "llm",
     "papers",

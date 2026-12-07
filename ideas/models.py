@@ -63,6 +63,8 @@ class Comment(models.Model):
     body = models.TextField()
     idea = models.ForeignKey(Idea, null=True, blank=True, on_delete=models.CASCADE, related_name="comments")
     paper = models.ForeignKey(Paper, null=True, blank=True, on_delete=models.CASCADE, related_name="comments")
+    experiment = models.ForeignKey("experiments.Experiment", null=True, blank=True, on_delete=models.CASCADE,
+                                   related_name="comments")
     # set on comments about a paper passage
     page = models.PositiveIntegerField(null=True, blank=True)
     quote = models.TextField(blank=True)
@@ -73,7 +75,8 @@ class Comment(models.Model):
         ordering = ["created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(idea__isnull=False) | models.Q(paper__isnull=False),
+                condition=models.Q(idea__isnull=False) | models.Q(paper__isnull=False)
+                | models.Q(experiment__isnull=False),
                 name="comment_has_a_subject",
             )
         ]

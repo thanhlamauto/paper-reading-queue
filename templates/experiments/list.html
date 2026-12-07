@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Experiments · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Experiments</h1><p class="lede">Runs teammates uploaded with their Claude, newest first.</p></div>
+  <a class="button quiet" href="{% url 'videos:connect' %}#experiments">Upload from your machine</a>
+</div>
+<form class="filters exp-filters" method="get">
+  <label>Idea <select name="idea" onchange="this.form.submit()"><option value="">All ideas</option>{% for i in ideas %}<option value="{{ i.pk }}"{% if idea == i.pk|stringformat:'s' %} selected{% endif %}>{{ i.title|truncatechars:50 }}</option>{% endfor %}</select></label>
+  <label>By <select name="by" onchange="this.form.submit()"><option value="">Everyone</option>{% for m in members %}<option value="{{ m.user_id }}"{% if who == m.user_id|stringformat:'s' %} selected{% endif %}>{{ m.user.get_full_name|default:m.user.email }}</option>{% endfor %}</select></label>
+  <noscript><button class="quiet">Filter</button></noscript>
+</form>
+{% if exps %}
+<form method="get" action="{% url 'experiments:compare' team.slug %}" class="exp-form">
+  <table class="data exp-table">
+    <thead><tr><th scope="col"><span class="sr-only">Compare</span></th><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Idea</th><th scope="col">By</th><th scope="col">Updated</th></tr></thead>
+    <tbody>
+    {% for e in exps %}
+    <tr>
+      <td><input type="checkbox" name="run" value="{{ e.pk }}" aria-label="Compare {{ e.name }}"></td>
+      <td><a href="{{ e.get_absolute_url }}">{{ e.name }}</a>{% if e.summary %}<p class="small muted">{{ e.summary|truncatewords:18 }}</p>{% endif %}</td>
+      <td>{% include "experiments/_run_status.html" %}</td>
+      <td>{% if e.idea %}<a href="{{ e.idea.get_absolute_url }}">{{ e.idea.title|truncatechars:40 }}</a>{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td>{{ e.uploaded_by.get_full_name|default:e.uploaded_by.email }}</td>
+      <td><time datetime="{{ e.updated_at|date:'c' }}">{{ e.updated_at|timesince }} ago</time></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="compare-bar"><button>Compare selected</button> <span class="muted small">Pick two or three runs to see their curves together.</span></p>
+</form>
+{% else %}
+<div class="empty"><strong>No experiments yet.</strong>Ask your Claude to report a run: it reads the run folder on your machine, shows you a summary, and uploads it once you agree. <a href="{% url 'videos:connect' %}#experiments">Set it up</a>.</div>
+{% endif %}
+{% endblock %}

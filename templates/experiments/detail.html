@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load expfmt %}
+{% block title %}{{ exp.name }} · {{ team.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'experiments:list' team.slug %}">Experiments</a></p>
+<div class="idea-head">
+  {% with e=exp %}{% include "experiments/_run_status.html" %}{% endwith %}
+  <h1>{{ exp.name }}</h1>
+  <p class="muted">Uploaded by {{ exp.uploaded_by.get_full_name|default:exp.uploaded_by.email }}, updated {{ exp.updated_at|timesince }} ago{% if exp.idea %}, for <a href="{{ exp.idea.get_absolute_url }}">{{ exp.idea.title }}</a>{% endif %}</p>
+</div>
+<div class="cols">
+  <div>
+    {% if exp.summary %}<section class="panel"><h2>Summary</h2><div class="prose-text">{{ exp.summary|linebreaks }}</div></section>{% endif %}
+    {% if exp.metrics %}
+    <section class="panel"><h2>Results</h2>
+      <dl class="metrics">{% for k, v in exp.metrics.items %}<div><dt>{{ k }}</dt><dd>{{ v|num }}</dd></div>{% endfor %}</dl>
+    </section>
+    {% endif %}
+    {% if charts %}
+    <section class="panel"><h2>Curves</h2>
+      <div class="charts">{% for name, c in charts %}{% include "experiments/_chart.html" %}{% endfor %}</div>
+    </section>
+    {% endif %}
+    {% if figures %}
+    <section class="panel"><h2>Figures</h2>
+      <div class="figures">{% for f in figures %}<figure><a href="{{ f.file.url }}"><img src="{{ f.file.url }}" alt="{{ f.caption|default:f.name }}" loading="lazy"></a><figcaption class="small">{{ f.caption|default:f.name }}</figcaption></figure>{% endfor %}</div>
+    </section>
+    {% endif %}
+    <section>
+      <h2>Discussion</h2>
+      {% include "ideas/_thread.html" %}
+    </section>
+  </div>
+  <aside>
+    <section class="panel"><h2>Run</h2>
+      <dl class="facts">
+        {% if exp.started_at %}<dt>Started</dt><dd>{{ exp.started_at|date:"M j, H:i" }}</dd>{% endif %}
+        {% if exp.finished_at %}<dt>Finished</dt><dd>{{ exp.finished_at|date:"M j, H:i" }}</dd>{% endif %}
+        {% if exp.source %}<dt>Read from</dt><dd><code>{{ exp.source }}</code></dd>{% endif %}
+        <dt>Run id</dt><dd><code>{{ exp.run_key }}</code></dd>
+      </dl>
+    </section>
+    {% if exp.config %}
+    <section class="panel"><h2>Config</h2><pre class="config">{{ config_text }}</pre></section>
+    {% endif %}
+    {% if other_files %}
+    <section class="panel"><h2>Files</h2><ul class="mini-papers">{% for f in other_files %}<li><a href="{{ f.file.url }}">{{ f.name }}</a> <span class="muted small">{{ f.get_kind_display|lower }}</span></li>{% endfor %}</ul></section>
+    {% endif %}
+    {% if others %}
+    <section class="panel"><h2>{% if exp.idea %}Other runs for this idea{% else %}Other runs{% endif %}</h2>
+      <ul class="mini-papers">{% for o in others %}<li><a href="{{ o.get_absolute_url }}">{{ o.name }}</a> <a class="small" href="{% url 'experiments:compare' team.slug %}?run={{ exp.pk }}&run={{ o.pk }}">Compare</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

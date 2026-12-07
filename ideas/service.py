@@ -37,15 +37,23 @@ def link_papers(idea: Idea, raw: str) -> list[str]:
 
 
 @transaction.atomic
-def add_comment(team, author, body: str, *, idea=None, paper=None, parent=None, page=None, quote="") -> Comment:
-    if parent is not None and (parent.team_id != team.pk or parent.idea_id != (idea.pk if idea else None)
-                               or parent.paper_id != (paper.pk if paper else None)):
+def add_comment(team, author, body: str, *, idea=None, paper=None, experiment=None, parent=None, page=None,
+                quote="") -> Comment:
+    def pk(x):
+        return x.pk if x else None
+
+    if parent is not None and (parent.team_id != team.pk or parent.idea_id != pk(idea) or parent.paper_id != pk(paper)
+                               or parent.experiment_id != pk(experiment)):
         raise ValueError("A reply must be in the same discussion as its parent")
     return Comment.objects.create(team=team, author=author, body=body.strip(), idea=idea, paper=paper,
-                                  parent=parent, page=page, quote=quote.strip())
+                                  experiment=experiment, parent=parent, page=page, quote=quote.strip())
 
 
-def thread(team, *, idea=None, paper=None):
+def thread(team, *, idea=None, paper=None, experiment=None):
     """Top-level comments with their replies, oldest first."""
     qs = Comment.objects.filter(team=team, parent__isnull=True).select_related("author").prefetch_related("replies__author")
-    return qs.filter(idea=idea) if idea else qs.filter(paper=paper)
+    if idea:
+        return qs.filter(idea=idea)
+    if experiment:
+        return qs.filter(experiment=experiment)
+    return qs.filter(paper=paper)

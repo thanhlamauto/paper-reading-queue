@@ -29,6 +29,8 @@ def this_week(request, slug):
                  last=Max("comments__created_at")))
     paper_talk = (talk.filter(paper__isnull=False).values("paper__arxiv_id", "paper__title")
                   .annotate(n=Count("id"), last=Max("created_at")).order_by("-last"))
+    runs = (team.experiments.filter(updated_at__gte=start, updated_at__lt=end)
+            .select_related("uploaded_by", "idea").order_by("-updated_at"))
     reading = (QueueItem.objects.filter(user_id__in=member_ids, added_at__gte=start, added_at__lt=end)
                .select_related("paper", "user").order_by("-added_at"))
 
@@ -37,6 +39,6 @@ def this_week(request, slug):
         "members": members,
         "new_ideas": new_ideas, "moved_ideas": moved,
         "idea_talk": idea_talk.order_by("-last"), "paper_talk": paper_talk,
-        "reading": reading,
+        "reading": reading, "runs": runs,
         "n_comments": talk.count(),
     })

@@ -30,6 +30,8 @@ urlpatterns = [
     path("teams/", include("teams.urls")),
     path("t/<slug:slug>/", include("ideas.urls")),
     path("t/<slug:slug>/", include("weekly.urls")),
+    path("t/<slug:slug>/", include("experiments.urls")),
+    path("api/v1/", include("experiments.api_urls")),
     path("explore/", explore, name="explore"),
     path("search/", include("papers.urls")),
     path("queue/", include("reading.urls")),
