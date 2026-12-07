@@ -1,0 +1,9 @@
+{% load socialaccount %}{% get_providers as socialaccount_providers %}
+{% if socialaccount_providers %}
+<div class="social-row">
+  {% for provider in socialaccount_providers %}
+  <form method="post" action="{% provider_login_url provider process=process|default:'login' %}">{% csrf_token %}<button type="submit">Continue with {{ provider.name }}</button></form>
+  {% endfor %}
+</div>
+<div class="divider">or with your email</div>
+{% endif %}

@@ -1,22 +1,33 @@
 from django.contrib import admin
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import include, path, re_path
 
 from paperqueue.media import media
 from papers.views import explore
+from teams.service import current_team
 
 
 def home(request):
+    team = current_team(request)
+    if team:
+        return redirect(team)
     if request.user.is_authenticated:
-        return redirect("reading:list")
+        return redirect("teams:new")
     return redirect("explore")
+
+
+def healthz(request):
+    return HttpResponse("ok")
 
 
 urlpatterns = [
     path("", home, name="home"),
+    path("healthz", healthz),
     path("admin/", admin.site.urls),
-    path("accounts/", include("django.contrib.auth.urls")),
-    path("accounts/", include("accounts.urls")),
+    path("accounts/", include("allauth.urls")),
+    path("me/", include("accounts.urls")),
+    path("teams/", include("teams.urls")),
     path("explore/", explore, name="explore"),
     path("search/", include("papers.urls")),
     path("queue/", include("reading.urls")),

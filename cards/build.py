@@ -8,6 +8,7 @@ from llm.base import LLMError
 from llm.factory import get_llm
 from llm.retry import with_retry
 from papers import pdf_text, thumbnail
+from papers.localfile import local_path
 from papers.models import Component, Metric, Paper, ResultTable
 from papers.sources import arxiv
 
@@ -35,11 +36,16 @@ def _overview(sections: list[dict], page_count: int) -> list[dict]:
     return kept
 
 
+def _render_thumb(paper: Paper) -> bytes:
+    with local_path(paper.pdf_file) as path:
+        return thumbnail.render(path)
+
+
 def _save_thumbnail(paper: Paper) -> None:
     if paper.thumbnail:
         return
     try:
-        paper.thumbnail.save(f"{paper.arxiv_id}.png", ContentFile(thumbnail.render(paper.pdf_file.path)), save=False)
+        paper.thumbnail.save(f"{paper.arxiv_id}.png", ContentFile(_render_thumb(paper)), save=False)
     except Exception:  # a picture is nice to have; never fail the card for it
         log.exception("Could not make a thumbnail for %s", paper.arxiv_id)
 
@@ -55,7 +61,8 @@ def build_card(paper_id: int) -> None:
     try:
         if not paper.pdf_file:
             paper.pdf_file.save(f"{paper.arxiv_id}.pdf", ContentFile(arxiv.download_pdf(paper.pdf_url)))
-        pages = pdf_text.extract(paper.pdf_file.path)
+        with local_path(paper.pdf_file) as path:
+            pages = pdf_text.extract(path)
     except pdf_text.NoTextLayer as exc:
         return _fail(paper, str(exc))
     except Exception as exc:  # network, corrupt file

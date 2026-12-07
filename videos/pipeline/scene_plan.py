@@ -12,6 +12,7 @@ from llm.base import LLMError
 from llm.factory import get_llm
 from llm.retry import with_retry
 from papers import figures as paper_figures
+from papers.localfile import local_path
 from papers.models import Paper
 
 log = logging.getLogger(__name__)
@@ -159,7 +160,8 @@ def plan_scenes(paper: Paper, mode: str = "high_level", workdir: Path | None = N
     figures = []
     if workdir and paper.pdf_file:
         try:
-            figures = paper_figures.extract(paper.pdf_file.path, workdir)
+            with local_path(paper.pdf_file) as path:
+                figures = paper_figures.extract(path, workdir)
         except Exception:  # a video without the paper's figures is still a video
             log.exception("Could not cut figures out of %s", paper.arxiv_id)
     scenes = _skeleton(paper, mode, figures)

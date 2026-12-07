@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}New team · Weekly Research Discussion{% endblock %}
+{% block main_class %} class="auth"{% endblock %}
+{% block content %}
+<h1>Create a team</h1>
+<p class="lede">A team is your lab or reading group. Its ideas, experiments and weekly updates are visible to its members only.</p>
+<form method="post">{% csrf_token %}
+  {% for f in form %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}{{ f.errors }}</div>{% endfor %}
+  <button>Create team</button>
+</form>
+{% endblock %}

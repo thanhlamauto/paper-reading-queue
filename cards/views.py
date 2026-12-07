@@ -9,6 +9,7 @@ from llm.base import LLMError
 from llm.factory import get_llm
 from llm.retry import with_retry
 from papers import pdf_text
+from papers.localfile import local_path
 from papers.models import Paper
 from papers.sources import semantic_scholar
 from reading.models import QueueItem
@@ -67,7 +68,8 @@ def ask(request, arxiv_id: str):
         return render(request, "cards/_answer_error.html", {"message": "The paper's PDF is not downloaded yet. Wait for its card, then ask."})
     q = Question(user=request.user, paper=paper, text=text)
     try:
-        pages = pdf_text.extract(paper.pdf_file.path)
+        with local_path(paper.pdf_file) as path:
+            pages = pdf_text.extract(path)
     except pdf_text.NoTextLayer as exc:
         return render(request, "cards/_answer_error.html", {"message": str(exc)})
     earlier = Question.objects.filter(user=request.user, paper=paper).exclude(answer=[]).order_by("-created_at")[:3]

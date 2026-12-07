@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layerwise video agent: makes the website's overview videos with Claude Code and the explainer-video skill.
+"""Weekly Research Discussion video agent: makes the website's overview videos with Claude Code and the explainer-video skill.
 
 Runs on the host (not in Docker), because it needs your Claude Code login, Node, uv and ffmpeg.
 Standard library only. Start it next to the running site:

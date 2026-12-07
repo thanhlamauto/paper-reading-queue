@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ paper.title }} · Layerwise{% endblock %}
+{% block title %}{{ paper.title }} · Weekly Research Discussion{% endblock %}
 {% block main_class %} class="wide"{% endblock %}
 {% block content %}
 {% include "cards/_header.html" %}
@@ -59,7 +59,7 @@
         <button>Ask</button>
         <span class="htmx-indicator muted small busy">Reading the paper…</span>
       </form>
-      {% else %}<p><a class="button quiet" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to ask</a></p>{% endif %}
+      {% else %}<p><a class="button quiet" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in to ask</a></p>{% endif %}
     </div>
   </aside>
 </div>

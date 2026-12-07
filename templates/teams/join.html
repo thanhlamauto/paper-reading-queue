@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Join {{ t.name }} · Weekly Research Discussion{% endblock %}
+{% block main_class %} class="auth"{% endblock %}
+{% block content %}
+{% if expired %}
+<h1>This invite has expired</h1>
+<p class="lede">Ask someone in {{ t.name }} for a new link.</p>
+{% else %}
+<h1>Join {{ t.name }}</h1>
+{% if t.description %}<p class="lede">{{ t.description }}</p>{% endif %}
+<p class="muted">{{ t.memberships.count }} member{{ t.memberships.count|pluralize }}. You'll see the team's ideas, experiments and weekly updates, and they'll see yours.</p>
+<form method="post">{% csrf_token %}<button>Join {{ t.name }}</button></form>
+{% endif %}
+{% endblock %}

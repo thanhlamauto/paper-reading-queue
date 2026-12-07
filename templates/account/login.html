@@ -1,0 +1,17 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Log in{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+<p class="lede">Your team's ideas, experiments and weekly updates are waiting.</p>
+{% include "socialaccount/snippets/login.html" with process="login" %}
+<form method="post" action="{% url 'account_login' %}">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="notice bad">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="field"><label for="id_login">Email</label>{{ form.login }}{{ form.login.errors }}</div>
+  <div class="field"><label for="id_password">Password</label>{{ form.password }}{{ form.password.errors }}
+    <small><a href="{% url 'account_reset_password' %}">Forgot your password?</a></small></div>
+  <div class="field check-row"><label>{{ form.remember }} Keep me logged in</label></div>
+  {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+  <button type="submit">Log in</button>
+</form>
+<p class="muted">New here? <a href="{% url 'account_signup' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}">Create an account</a></p>
+{% endblock %}

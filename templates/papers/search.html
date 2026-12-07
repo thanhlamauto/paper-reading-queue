@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Find papers · Layerwise{% endblock %}
+{% block title %}Find papers · Weekly Research Discussion{% endblock %}
 {% block content %}
 <h1>Find papers</h1>
 <p class="lede">Searches arXiv, Semantic Scholar and OpenAlex together. Every word must match; put a phrase in quotes to keep it together.</p>
@@ -47,7 +47,7 @@
           <input type="hidden" name="arxiv" value="{{ p.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button class="quiet">Add to queue</button>
         </form>{% endif %}
-      {% else %}<a class="button quiet" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to add</a>{% endif %}
+      {% else %}<a class="button quiet" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in to add</a>{% endif %}
     </div>
   </li>
 {% endfor %}

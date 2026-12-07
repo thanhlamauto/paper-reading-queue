@@ -1,0 +1,49 @@
+# Weekly Research Discussion on Fly.io. See deploy/fly/README.md for the one-time setup.
+app = "weekly-research-discussion"
+primary_region = "sin"
+
+[build]
+  [build.args]
+    WITH_RENDER = "0"
+
+[deploy]
+  release_command = "python manage.py migrate --noinput"
+
+[env]
+  DEBUG = "false"
+  VIDEO_BACKEND = "skill"
+  VOICE_BACKEND = "silent"
+  ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+  ALLOWED_HOSTS = ".fly.dev,localhost"
+  CSRF_TRUSTED_ORIGINS = "https://*.fly.dev"
+
+[processes]
+  app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -w 2 --timeout 120"
+  worker = "python manage.py qcluster"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  processes = ["app"]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+[[vm]]
+  processes = ["worker"]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
