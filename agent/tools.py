@@ -154,7 +154,7 @@ def get_week(ctx, team, week=None, **_):
     start, end = w.bounds()
     updates = (WeeklyUpdate.objects.filter(team=t, week=str(w)).filter(Q(status="published") | Q(author=ctx.user))
                .select_related("author").prefetch_related("experiments"))
-    runs = t.experiments.filter(updated_at__gte=start, updated_at__lt=end).select_related("uploaded_by", "idea")
+    runs = t.experiments.filter(updated_at__gte=start, updated_at__lt=end).select_related("uploaded_by", "idea__team")
     members = [m.user for m in t.memberships.select_related("user")]
     posted = {u.author_id for u in updates if u.status == "published"}
     return {
@@ -213,7 +213,7 @@ def search_site_papers(ctx, query, limit=10, **_):
 
 def list_experiments(ctx, team, member=None, idea_id=None, limit=20, **_):
     t = ctx.team(team)
-    qs = t.experiments.select_related("uploaded_by", "idea")
+    qs = t.experiments.select_related("uploaded_by", "idea__team")
     if member:
         m = _member(t, member)
         qs = qs.filter(uploaded_by=m)
@@ -223,7 +223,7 @@ def list_experiments(ctx, team, member=None, idea_id=None, limit=20, **_):
 
 
 def get_experiment(ctx, id, **_):
-    e = Experiment.objects.filter(pk=id, team__memberships__user=ctx.user).select_related("uploaded_by", "idea").first()
+    e = Experiment.objects.filter(pk=id, team__memberships__user=ctx.user).select_related("uploaded_by", "idea__team").first()
     if e is None:
         raise ToolError("No such experiment in your teams")
     return _exp(ctx, e, full=True)

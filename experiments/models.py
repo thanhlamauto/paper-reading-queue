@@ -10,13 +10,14 @@ from django.db import models
 from django.urls import reverse
 
 from ideas.models import Idea
-from teams.models import Team
+from teams.models import Team, WithTeam
 
 RUN_STATUS = [("running", "Running"), ("finished", "Finished"), ("failed", "Failed"), ("unknown", "Unknown")]
 
 
 class Experiment(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="experiments")
+    objects = WithTeam()
     idea = models.ForeignKey(Idea, null=True, blank=True, on_delete=models.SET_NULL, related_name="experiments")
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
                                     related_name="experiments")

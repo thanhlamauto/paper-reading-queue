@@ -10,7 +10,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
-from teams.models import Team
+from teams.models import Team, WithTeam
 
 SECTIONS = [
     ("done", "What I did"),
@@ -25,6 +25,7 @@ class WeeklyUpdate(models.Model):
     SOURCES = [("web", "Written on the site"), ("drafted", "Drafted on the site"), ("agent", "Drafted by the member's Claude")]
 
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="updates")
+    objects = WithTeam()
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weekly_updates")
     week = models.CharField(max_length=8, help_text="ISO week, e.g. 2026-W50")
     done = models.TextField(blank=True)

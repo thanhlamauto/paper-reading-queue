@@ -35,7 +35,7 @@ def this_week(request, slug):
     paper_talk = (talk.filter(paper__isnull=False).values("paper__arxiv_id", "paper__title")
                   .annotate(n=Count("id"), last=Max("created_at")).order_by("-last"))
     runs = (team.experiments.filter(updated_at__gte=start, updated_at__lt=end)
-            .select_related("uploaded_by", "idea").order_by("-updated_at"))
+            .select_related("uploaded_by", "idea__team").order_by("-updated_at"))
     reading = (QueueItem.objects.filter(user_id__in=member_ids, added_at__gte=start, added_at__lt=end)
                .select_related("paper", "user").order_by("-added_at"))
 
@@ -98,7 +98,7 @@ def slides(request, slug):
     start, end = week.bounds()
     updates = list(WeeklyUpdate.objects.filter(team=team, week=str(week), status="published")
                    .select_related("author").prefetch_related("experiments").order_by("author__first_name", "author__email"))
-    runs = list(team.experiments.filter(updated_at__gte=start, updated_at__lt=end).select_related("uploaded_by", "idea"))
+    runs = list(team.experiments.filter(updated_at__gte=start, updated_at__lt=end).select_related("uploaded_by", "idea__team"))
     run_slides = []
     for e in runs[:12]:
         name, pts = next(iter(sorted(e.curves.items())), (None, None))

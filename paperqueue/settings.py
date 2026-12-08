@@ -98,6 +98,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "paperqueue.wsgi.application"
 
 DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
+# Keep each worker's database connection open between requests: opening one (TCP and TLS to Postgres)
+# costs more than most pages' queries. Health checks drop a connection the database has closed.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=600)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -169,13 +173,17 @@ DEMO_ACCOUNT = env.bool("DEMO_ACCOUNT", default=DEBUG)
 # Files (PDFs, thumbnails, videos, slides, experiment figures). Local disk by default; on the cloud an
 # S3-compatible bucket (Fly.io's Tigris) when AWS_STORAGE_BUCKET_NAME is set.
 AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="") or env("BUCKET_NAME", default="")
+# Static files get content-hashed names (app.3f9a1c.css) and gzip/brotli copies at build time, so browsers
+# cache them for a year and never re-download them until they change. The manifest is made by the
+# collectstatic in the Dockerfile, which runs with the same setting whether or not a bucket is set.
+STATIC_BACKEND = env("STATIC_BACKEND", default="django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+                     else "whitenoise.storage.CompressedManifestStaticFilesStorage")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": STATIC_BACKEND},
+}
 if AWS_STORAGE_BUCKET_NAME:
-    STORAGES = {
-        "default": {"BACKEND": "storages.backends.s3.S3Storage"},
-        # Not the Manifest variant: the Docker build runs collectstatic without the bucket secrets, so no
-        # manifest would exist and every page would fail with a missing-manifest error.
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
-    }
+    STORAGES["default"] = {"BACKEND": "storages.backends.s3.S3Storage"}
     AWS_S3_ENDPOINT_URL = env("AWS_ENDPOINT_URL_S3", default="https://fly.storage.tigris.dev")
     AWS_S3_REGION_NAME = env("AWS_REGION", default="auto")
     AWS_DEFAULT_ACL = None

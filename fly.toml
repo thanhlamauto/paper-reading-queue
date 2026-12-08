@@ -21,7 +21,8 @@ primary_region = "sin"
   TRUSTED_CLIENT_IP_HEADER = "Fly-Client-IP"
 
 [processes]
-  app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -w 2 --timeout 120"
+  # Threads, so a slow phone download or an HTMX poll does not hold a whole worker while other pages wait.
+  app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -k gthread -w 2 --threads 4 --timeout 120 --keep-alive 5"
   worker = "python manage.py qcluster"
 
 [http_service]

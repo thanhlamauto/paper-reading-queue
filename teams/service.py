@@ -11,6 +11,8 @@ def current_team(request) -> Team | None:
     user = request.user
     if not user.is_authenticated:
         return None
+    if getattr(request, "_team", None) is not None:  # the view already loaded it (use_team)
+        return request._team
     teams = Team.objects.filter(memberships__user=user)
     tid = request.session.get(SESSION_KEY)
     team = teams.filter(pk=tid).first() if tid else None
@@ -18,7 +20,9 @@ def current_team(request) -> Team | None:
 
 
 def use_team(request, team: Team) -> None:
-    request.session[SESSION_KEY] = team.pk
+    if request.session.get(SESSION_KEY) != team.pk:
+        request.session[SESSION_KEY] = team.pk
+    request._team = team
 
 
 def member_team_or_404(user, slug: str) -> Team:

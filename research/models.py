@@ -11,7 +11,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
-from teams.models import Team
+from teams.models import Team, WithTeam
 
 SOURCES = [("web", "On the site"), ("agent", "By the member's Claude")]
 
@@ -72,6 +72,7 @@ class MeetingNote(models.Model):
     STATUS = [("draft", "Draft"), ("published", "Published")]
 
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="meetings")
+    objects = WithTeam()
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="meeting_notes")
     title = models.CharField(max_length=200)
     held_on = models.DateField(default=timezone.localdate)

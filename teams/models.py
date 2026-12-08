@@ -50,6 +50,14 @@ class Team(models.Model):
         return m.role if m else None
 
 
+class WithTeam(models.Manager):
+    """For models whose links name their team's slug: load the team in the same query, so a list of N items
+    does not run N more queries for get_absolute_url."""
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("team")
+
+
 class Membership(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")

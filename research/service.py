@@ -50,7 +50,7 @@ def research_for(team, member, viewer) -> dict:
     if not own:
         updates = updates.filter(status="published")
     updates = sorted(updates, key=lambda u: u.week, reverse=True)
-    runs = list(Experiment.objects.filter(team=team, uploaded_by=member).select_related("idea").prefetch_related("files"))
+    runs = list(Experiment.objects.filter(team=team, uploaded_by=member).select_related("idea__team").prefetch_related("files"))
     artifacts = list(Artifact.objects.filter(team=team, owner=member).select_related("experiment", "idea"))
     # Overview videos of papers this member asked for
     asked = VideoJob.objects.filter(requested_by=member).values_list("paper_id", "mode")
