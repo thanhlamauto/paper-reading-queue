@@ -7,7 +7,7 @@ primary_region = "sin"
     WITH_RENDER = "0"
 
 [deploy]
-  release_command = "python manage.py migrate --noinput"
+  release_command = "python manage.py release"
 
 [env]
   DEBUG = "false"
@@ -15,6 +15,10 @@ primary_region = "sin"
   VOICE_BACKEND = "silent"
   ALLOWED_HOSTS = ".fly.dev,localhost"
   CSRF_TRUSTED_ORIGINS = "https://*.fly.dev"
+  # Rate limits count in the database so both web processes share them (table made by createcachetable).
+  CACHE_URL = "dbcache://django_cache"
+  # Fly puts the visitor's address in this header; without it every visitor looks like Fly's proxy.
+  TRUSTED_CLIENT_IP_HEADER = "Fly-Client-IP"
 
 [processes]
   app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -w 2 --timeout 120"

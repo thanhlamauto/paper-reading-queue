@@ -4,12 +4,13 @@ arXiv is the freshest (new papers appear the day they are posted); Semantic Scho
 add citation counts and catch papers that arXiv's keyword match misses.
 """
 import logging
-from concurrent.futures import ThreadPoolExecutor
 import math
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import httpx
+from django.utils import timezone
 
 from .models import PaperMeta
 from .sources import arxiv, openalex, semantic_scholar
@@ -28,7 +29,7 @@ class SearchResult:
 
 def since_date(key: str, today: date | None = None) -> date | None:
     days = SINCE.get(key)
-    return (today or date.today()) - timedelta(days=days) if days else None
+    return (today or timezone.localdate()) - timedelta(days=days) if days else None
 
 
 def merge(lists: list[list[PaperMeta]]) -> tuple[list[PaperMeta], dict[str, float]]:

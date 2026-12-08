@@ -27,7 +27,7 @@ def link_papers(idea: Idea, raw: str) -> list[str]:
     for token in raw.replace(",", " ").split():
         try:
             paper = paper_for(token)
-        except Exception:  # arXiv unreachable or unknown id
+        except Exception:  # noqa: BLE001 - arXiv unreachable or unknown id
             paper = None
         if paper:
             idea.papers.add(paper)

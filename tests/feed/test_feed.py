@@ -1,4 +1,3 @@
-from datetime import datetime, timezone as tz
 
 import pytest
 from django.contrib.auth.models import User
@@ -8,7 +7,7 @@ from django.urls import reverse
 from feed import x_client
 from feed.models import FeedPost, FeedSource
 from feed.ranking import rank_posts
-from feed.service import extract_arxiv_id, store_posts
+from feed.service import extract_arxiv_id
 
 pytestmark = pytest.mark.django_db
 

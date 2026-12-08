@@ -14,9 +14,8 @@ _ID = re.compile(r"(\d{4}\.\d{4,5})(v\d+)?")
 def normalize_id(value: str) -> str | None:
     """Accept '1706.03762', '1706.03762v7' or an arxiv.org abs/pdf link; return the bare id."""
     value = value.strip()
-    if value.startswith("http"):
-        if not re.match(r"https?://(www\.)?arxiv\.org/(abs|pdf)/", value):
-            return None
+    if value.startswith("http") and not re.match(r"https?://(www\.)?arxiv\.org/(abs|pdf)/", value):
+        return None
     match = _ID.search(value)
     return match.group(1) if match else None
 
@@ -28,7 +27,7 @@ def parse_feed(xml: str) -> list[PaperMeta]:
         arxiv_id = normalize_id(entry.id)
         if not arxiv_id:
             continue
-        pdf = next((l.href for l in entry.get("links", []) if l.get("type") == "application/pdf"), "")
+        pdf = next((link.href for link in entry.get("links", []) if link.get("type") == "application/pdf"), "")
         if pdf and not pdf.endswith(".pdf"):
             pdf += ".pdf"
         published = None

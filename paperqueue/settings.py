@@ -2,11 +2,13 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
-    DEBUG=(bool, True),
+    # Off unless a laptop .env turns it on: a server that forgets the variable must not show tracebacks.
+    DEBUG=(bool, False),
     LLM_BACKEND=(str, "gemini"),
     GEMINI_API_KEY=(str, ""),
     GEMINI_MODEL=(str, "gemini-3.5-flash"),
@@ -24,8 +26,12 @@ env = environ.Env(
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
-SECRET_KEY = env("SECRET_KEY", default="dev-only-not-secret-change-me")
 DEBUG = env("DEBUG")
+SECRET_KEY = env("SECRET_KEY", default="")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY is not set. Set it (fly secrets set SECRET_KEY=...) or DEBUG=true for a laptop.")
+    SECRET_KEY = "dev-only-not-secret-change-me"
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", ".trycloudflare.com", ".fly.dev"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://*.trycloudflare.com", "https://*.fly.dev"])
 
@@ -54,6 +60,7 @@ INSTALLED_APPS = [
     "cards",
     "videos",
     "feed",
+    "ops",
 ]
 
 MIDDLEWARE = [
@@ -91,8 +98,15 @@ WSGI_APPLICATION = "paperqueue.wsgi.application"
 DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Rate limits (sign-up, login, "Ask this paper") count in the cache, so it must be shared by every web
+# process: the database cache on the cloud ("dbcache://django_cache", made by `createcachetable`).
+CACHES = {"default": env.cache_url("CACHE_URL", default="locmemcache://")}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -125,6 +139,10 @@ ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION", default="mandator
 ACCOUNT_CONFIRM_EMAIL_ON_GET = True
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_LOGOUT_ON_GET = False
+# Fewer sign-ups per address than allauth's default of 20 a minute; the rest keep allauth's defaults.
+ACCOUNT_RATE_LIMITS = {"signup": env("SIGNUP_RATE_LIMIT", default="5/h/ip")}
+# Behind Fly's proxy every request comes from the proxy; the visitor's address is in this header.
+ALLAUTH_TRUSTED_CLIENT_IP_HEADER = env("TRUSTED_CLIENT_IP_HEADER", default="") or None
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = env("ACCOUNT_DEFAULT_HTTP_PROTOCOL", default="https" if not DEBUG else "http")
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
@@ -167,6 +185,45 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Fly redirects http to https at the edge (force_https); HSTS tells browsers to never try http again.
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    # Fly's health check calls the machine over plain http, without the forwarded-proto header.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+    SECURE_REFERRER_POLICY = "same-origin"
+
+# Deliberate, so `check --deploy` passes in CI:
+# W019: the paper page shows its PDF in a same-origin frame, so X_FRAME_OPTIONS is SAMEORIGIN, not DENY.
+# W005, W021: the site lives on a *.fly.dev name we do not own, so HSTS must not claim fly.dev's other
+# subdomains or ask for the browsers' preload list. Revisit both with a custom domain.
+SILENCED_SYSTEM_CHECKS = ["security.W019", "security.W005", "security.W021"]
+
+# Weekly JSON copies of the database kept in the bucket (ops/backup.py); about two months.
+BACKUP_KEEP = env.int("BACKUP_KEEP", default=8)
+
+# "Ask this paper" answers per reader per day; each answer is one paid model call.
+ASK_DAILY_LIMIT = env.int("ASK_DAILY_LIMIT", default=30)
+
+# Error reports. Empty = off (laptops and tests). The free Sentry plan is enough for a class project.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(dsn=SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", default="production"),
+                    traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+                    # No emails, cookies or request bodies leave the site.
+                    data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],
+                                     "gen_ai": {"inputs": False, "outputs": False}})
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
 
 # LLM service (llm/factory.py picks the backend at call time)
 LLM_BACKEND = env("LLM_BACKEND")
@@ -196,4 +253,4 @@ OPENALEX_API_KEY = env("OPENALEX_API_KEY")
 # Optional: without a key Semantic Scholar shares one rate limit with everyone and often answers 429.
 SEMANTIC_SCHOLAR_API_KEY = env("SEMANTIC_SCHOLAR_API_KEY")
 
-from .q import Q_CLUSTER  # noqa: F401
+from .q import Q_CLUSTER  # noqa: E402, F401

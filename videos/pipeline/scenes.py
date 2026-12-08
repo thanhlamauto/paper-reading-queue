@@ -2,6 +2,7 @@
 as an animated chain, tensors as boxes that change shape, results as bars. On-screen words are kept to
 labels and a few large words; the narration does the explaining. Text only (no LaTeX), so no TeX install.
 """
+import itertools
 import math
 import re
 import shutil
@@ -40,9 +41,33 @@ def _size(dim: str, lo: float, hi: float) -> float:
 
 def _build_classes():
     from manim import (
-        DOWN, LEFT, ORIGIN, RIGHT, UL, UP, UR, Arrow, Circle, Create, FadeIn, FadeOut, GrowFromEdge, ImageMobject,
-        Indicate, LaggedStart, Line, MoveAlongPath, Polygon, Rectangle, RoundedRectangle, Scene, Text,
-        Transform, VGroup, VMobject, Write, linear,
+        DOWN,
+        LEFT,
+        ORIGIN,
+        RIGHT,
+        UL,
+        UP,
+        UR,
+        Arrow,
+        Circle,
+        Create,
+        FadeIn,
+        FadeOut,
+        GrowFromEdge,
+        ImageMobject,
+        Indicate,
+        LaggedStart,
+        Line,
+        MoveAlongPath,
+        Polygon,
+        Rectangle,
+        RoundedRectangle,
+        Scene,
+        Text,
+        Transform,
+        VGroup,
+        Write,
+        linear,
     )
 
     def cuboid(dims: list[str], color: str):
@@ -163,7 +188,7 @@ def _build_classes():
             diagram = VGroup(*rows).arrange(DOWN, buff=1.3, aligned_edge=RIGHT)
             self.fit(diagram, height=5.6)
             arrows, chips = [], []
-            for i, (a, b) in enumerate(zip(boxes[:-1], boxes[1:])):
+            for i, (a, b) in enumerate(itertools.pairwise(boxes)):
                 same_row = abs(a.get_center()[1] - b.get_center()[1]) < 0.1
                 if not same_row:
                     start, end = a.get_bottom(), b.get_top()
@@ -192,7 +217,7 @@ def _build_classes():
                 dot = Circle(radius=0.14, color=ACCENT, fill_color=ACCENT, fill_opacity=1).move_to(boxes[0])
                 step = min(1.0, max(0.35, (self.target_s - used - 0.6) / len(boxes)))
                 self.play(FadeIn(dot), boxes[0][0].animate.set_stroke(ACCENT, width=4), run_time=0.3)
-                for a, b in zip(boxes[:-1], boxes[1:]):
+                for a, b in itertools.pairwise(boxes):
                     self.play(MoveAlongPath(dot, Line(a.get_center(), b.get_center())), b[0].animate.set_stroke(ACCENT, width=4),
                               run_time=step, rate_func=linear)
                 self.play(FadeOut(dot), run_time=0.3)
@@ -251,15 +276,15 @@ def _build_classes():
                 bars.append(rect)
             row = VGroup(*bars).arrange(RIGHT, buff=0.35, aligned_edge=DOWN)
             row.move_to([0, base_y, 0], aligned_edge=DOWN)
-            for i, (rect, b) in enumerate(zip(bars, bars_data)):
+            for i, (rect, b) in enumerate(zip(bars, bars_data, strict=True)):
                 values_t.append(Text(b["text"], font=MONO, font_size=20, color=ACCENT if i == d["best"] else INK).next_to(rect, UP, buff=0.1))
                 lab = Text(_wrap(b["label"], 12), font_size=16, color=INK if i == d["best"] else QUIET, line_spacing=0.8)
                 labels.append(lab)
             shrink = min([1.0] + [(bar_w + 0.3) / lab.width for lab in labels])  # one size for every label
-            for rect, lab in zip(bars, labels):
+            for rect, lab in zip(bars, labels, strict=True):
                 lab.scale(shrink).next_to(rect, DOWN, buff=0.15)
             axis = Line([row.get_left()[0] - 0.3, base_y, 0], [row.get_right()[0] + 0.3, base_y, 0], color=QUIET, stroke_width=2)
-            self.play(FadeIn(heading), Create(axis), *[FadeIn(l) for l in labels], run_time=0.8)
+            self.play(FadeIn(heading), Create(axis), *[FadeIn(lab) for lab in labels], run_time=0.8)
             self.play(LaggedStart(*[GrowFromEdge(r, DOWN) for r in bars], lag_ratio=0.15), run_time=1.6)
             self.play(*[FadeIn(v) for v in values_t], run_time=0.5)
             self.play(Indicate(bars[d["best"]], color=ACCENT, scale_factor=1.06), run_time=0.8)
@@ -277,7 +302,7 @@ def _build_classes():
             words = d.get("on_screen")
             if words:
                 parts.append(Text(_wrap(words, 30), font_size=34, color=INK, weight="BOLD"))
-            group = self.fit(VGroup(*parts).arrange(DOWN, buff=0.45))
+            self.fit(VGroup(*parts).arrange(DOWN, buff=0.45))
             self.play(LaggedStart(*[FadeIn(p, shift=UP * 0.25) for p in parts], lag_ratio=0.35), run_time=1.4)
             self.finish(1.4)
 

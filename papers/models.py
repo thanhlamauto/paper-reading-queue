@@ -60,7 +60,7 @@ class Paper(models.Model):
         return f"https://arxiv.org/abs/{self.arxiv_id}"
 
     @classmethod
-    def from_meta(cls, meta: PaperMeta) -> "Paper":
+    def from_meta(cls, meta: PaperMeta) -> Paper:
         paper, _ = cls.objects.get_or_create(
             arxiv_id=meta.arxiv_id,
             defaults={

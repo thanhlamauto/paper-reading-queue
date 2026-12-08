@@ -1,4 +1,6 @@
 """Pick a picture for the explore page: the largest figure on the first pages of the PDF."""
+import contextlib
+
 import pymupdf
 
 MIN_AREA = 0.06  # of the page; smaller pictures are logos or icons
@@ -6,10 +8,8 @@ MIN_AREA = 0.06  # of the page; smaller pictures are logos or icons
 
 def _figure_rects(page) -> list:
     rects = [pymupdf.Rect(info["bbox"]) for info in page.get_image_info()]
-    try:
-        rects += [r for r in page.cluster_drawings()]
-    except Exception:  # older PyMuPDF, or drawings it cannot parse
-        pass
+    with contextlib.suppress(Exception):  # older PyMuPDF, or drawings it cannot parse
+        rects += list(page.cluster_drawings())
     return rects
 
 

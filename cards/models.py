@@ -14,7 +14,12 @@ class Question(models.Model):
     answer = models.JSONField(default=list)
     found_in_paper = models.BooleanField(default=True)
     error = models.CharField(max_length=300, blank=True)
+    # The model call runs in the background worker; the page polls until the answer is done or failed.
+    STATUS = [("pending", "Pending"), ("answering", "Answering"), ("done", "Done"), ("failed", "Failed")]
+    OPEN = ("pending", "answering")
+    status = models.CharField(max_length=10, choices=STATUS, default="done")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["created_at"]
+        indexes = [models.Index(fields=["user", "created_at"], name="question_user_day")]

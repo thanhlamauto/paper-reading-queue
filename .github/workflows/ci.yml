@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wrd
+          POSTGRES_PASSWORD: wrd
+          POSTGRES_DB: wrd
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wrd" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Tests run against Postgres, as on Fly, so row-lock tests (test_claim_race) really run.
+      DATABASE_URL: postgres://wrd:wrd@localhost:5432/wrd
+      SECRET_KEY: ci-only-not-secret
+      LLM_BACKEND: fake
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install system packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check .
+      - name: Migrations match the models
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Deploy checks
+        run: uv run python manage.py check --deploy --fail-level WARNING
+      - name: Tests
+        run: uv run pytest -q -m "not slow"

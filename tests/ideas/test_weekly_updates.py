@@ -73,7 +73,9 @@ def test_draft_falls_back_without_a_model(client, team, lam):
 def test_agent_saves_a_draft_but_never_touches_a_published_update(client, team, lam):
     AgentConnection.objects.create(user=lam, key_hash=AgentConnection.hash("k"))
     api = reverse("api:update", args=[team.slug])
-    post = lambda body: client.post(api, json.dumps(body), content_type="application/json", HTTP_AUTHORIZATION="Bearer k")
+    def post(body):
+        return client.post(api, json.dumps(body), content_type="application/json", HTTP_AUTHORIZATION="Bearer k")
+
     assert post({}).status_code == 400
     assert post({"done": "x", "week": "soon"}).status_code == 400
     r = post({"done": "- Ran exp7", "blockers": "OOM at 64 frames"})

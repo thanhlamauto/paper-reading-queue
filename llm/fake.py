@@ -5,14 +5,14 @@ from .base import LLMError
 
 
 class FakeLLM:
-    _installed: "FakeLLM | None" = None
+    _installed: FakeLLM | None = None
 
     def __init__(self, responses: dict[str, dict | str] | None = None):
         self.responses = responses or {}
         self.prompts: list[str] = []
 
     @classmethod
-    def install(cls, responses: dict[str, dict | str]) -> "FakeLLM":
+    def install(cls, responses: dict[str, dict | str]) -> FakeLLM:
         cls._installed = cls(responses)
         return cls._installed
 
@@ -21,7 +21,7 @@ class FakeLLM:
         cls._installed = None
 
     @classmethod
-    def current(cls) -> "FakeLLM":
+    def current(cls) -> FakeLLM:
         if cls._installed is None:
             cls._installed = cls()
         return cls._installed

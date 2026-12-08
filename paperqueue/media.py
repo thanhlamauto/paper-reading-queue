@@ -5,6 +5,7 @@ point in an MP4, because seeking asks for a byte range (206 Partial Content).
 """
 
 import mimetypes
+import posixpath
 import re
 from pathlib import Path
 
@@ -32,8 +33,27 @@ def _chunks(f, start, length):
         f.close()
 
 
+# Paper PDFs, thumbnails and overview videos are public, as the papers are. Experiment files belong to one
+# team. Anything else under media/ is not served.
+PUBLIC = ("pdfs/", "thumbs/", "videos/")
+TEAM_ONLY = "experiments/"
+
+
+def _allowed(request, path: str) -> bool:
+    if path.startswith(PUBLIC):
+        return True
+    if path.startswith(TEAM_ONLY) and request.user.is_authenticated:
+        from experiments.models import ExperimentFile
+
+        return ExperimentFile.objects.filter(file=path, experiment__team__memberships__user=request.user).exists()
+    return False
+
+
 def media(request, path):
     document_root = settings.MEDIA_ROOT
+    path = posixpath.normpath(path).lstrip("/")
+    if not _allowed(request, path):
+        raise Http404
     header = request.headers.get("Range", "").strip()
     if not header:
         response = serve(request, path, document_root=document_root)

@@ -112,7 +112,7 @@ def result(request, pk: int):
         tmp.flush()
         try:
             seconds = duration(Path(tmp.name))
-        except Exception:
+        except Exception:  # noqa: BLE001 - whatever ffprobe fails on is not a playable video
             return HttpResponseBadRequest("The uploaded file is not a playable video")
         paper = job.paper
         # walk the job to ready whatever step the agent last reported

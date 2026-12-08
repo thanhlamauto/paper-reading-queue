@@ -1,12 +1,10 @@
+from datetime import date
 from pathlib import Path
 
+import httpx
 import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
-
-from datetime import date
-
-import httpx
 
 from papers import search_service, views
 from papers.models import PaperMeta
@@ -65,7 +63,7 @@ def test_short_name_finds_the_well_cited_original():
     """Searching "REPA": arXiv lists follow-ups first and the original 9th; citations lift the original."""
     names = ["U-REPA", "AG-REPA", "REPA federated", "REPA-E", "REPA-G", "MG-REPA", "REPA works until", "MIDI-REPA", "REPA Russian", "Representation Alignment for Generation"]
     cites = [60, 3, 40, 291, 10, 0, 30, 1, 5, 979]
-    papers = [_m(str(i), t, citations=c) for i, (t, c) in enumerate(zip(names, cites))]
+    papers = [_m(str(i), t, citations=c) for i, (t, c) in enumerate(zip(names, cites, strict=True))]
     # OpenAlex also lists the follow-ups (not the original) near the top, as it did on the live site.
     openalex_list = [_m("3", sources=("OpenAlex",)), _m("0", sources=("OpenAlex",)), _m("6", sources=("OpenAlex",))]
     merged, score = search_service.merge([papers, openalex_list])

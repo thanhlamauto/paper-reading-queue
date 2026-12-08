@@ -32,12 +32,12 @@ def run_video_job(job_id: int) -> None:
                 audios.append(wav)
 
             advance(job, "rendering")
-            clips = [render_scene(scene, d, tmp / f"scene{i}.mp4") for i, (scene, d) in enumerate(zip(scenes, durations))]
+            clips = [render_scene(scene, d, tmp / f"scene{i}.mp4") for i, (scene, d) in enumerate(zip(scenes, durations, strict=True))]
             final = tmp / "video.mp4"
             total = compose(clips, audios, final)
 
             chapters, t = [], 0.0
-            for scene, d in zip(scenes, durations):
+            for scene, d in zip(scenes, durations, strict=True):
                 chapters.append({"title": scene.title, "start_s": round(t, 2)})
                 t += d
             srt = tmp / "video.srt"

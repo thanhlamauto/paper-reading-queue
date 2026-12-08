@@ -76,7 +76,7 @@ def _heartbeat(job: int, stop: threading.Event) -> None:
     while not stop.wait(180):
         try:
             _post_form(f"/videos/agent/jobs/{job}/progress/", {})
-        except Exception as exc:  # the site may be restarting; keep working
+        except Exception as exc:  # noqa: BLE001 - the site may be restarting; keep working
             print(f"  heartbeat failed: {exc}", flush=True)
 
 
@@ -101,7 +101,7 @@ def run(job: dict) -> None:
     threading.Thread(target=_heartbeat, args=(jid, stop), daemon=True).start()
     try:
         with open(folder / "claude.log", "w") as log:
-            proc = subprocess.run([CLAUDE, "-p", prompt, "--allowedTools", TOOLS], cwd=folder, stdout=log,
+            proc = subprocess.run([CLAUDE, "-p", prompt, "--allowedTools", TOOLS], cwd=folder, stdout=log, check=False,
                                   stderr=subprocess.STDOUT, timeout=TIMEOUT_MIN * 60)
         _post_form(f"/videos/agent/jobs/{jid}/progress/", {"state": "voicing"})
         mp4 = folder / "out" / "video.mp4"
@@ -117,11 +117,11 @@ def run(job: dict) -> None:
         answer = _post_files(f"/videos/agent/jobs/{jid}/result/",
                              {"chapters": chapters.read_text() if chapters.exists() else "[]"}, files)
         print(f"job {jid}: ready, {answer.get('duration_s', 0):.0f} s", flush=True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - any failure is reported to the site, then the next job runs
         print(f"job {jid}: failed: {exc}", flush=True)
         try:
             _post_form(f"/videos/agent/jobs/{jid}/fail/", {"error": str(exc)[:1500]})
-        except Exception as exc2:
+        except Exception as exc2:  # noqa: BLE001
             print(f"  could not report the failure: {exc2}", flush=True)
     finally:
         stop.set()

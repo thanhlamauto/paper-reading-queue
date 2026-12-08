@@ -8,8 +8,8 @@ from django.views.decorators.http import require_POST
 from reading.models import QueueItem
 from reading.service import add_to_queue
 
-from .models import Paper
 from . import search_service
+from .models import Paper
 from .sources import arxiv
 
 

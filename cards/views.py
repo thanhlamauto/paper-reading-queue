@@ -1,22 +1,23 @@
 import logging
+from datetime import timedelta
 
 import httpx
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from llm.base import LLMError
-from llm.factory import get_llm
-from llm.retry import with_retry
-from papers import pdf_text
-from papers.localfile import local_path
 from papers.models import Paper
 from papers.sources import semantic_scholar
 from reading.models import QueueItem
 
+from .answer import RETRY_LATER
 from .models import Question
-from .prompts import ANSWER_PROMPT, ANSWER_SCHEMA, page_marked_text
-from .tasks import enqueue_card
+from .tasks import enqueue_answer, enqueue_card
+
+# A question still pending after this long lost its worker; the page shows it as failed.
+ANSWER_TIMEOUT = timedelta(minutes=5)
 
 log = logging.getLogger(__name__)
 
@@ -59,38 +60,32 @@ def retry(request, arxiv_id: str):
 @login_required
 @require_POST
 def ask(request, arxiv_id: str):
-    """Answer a question from the paper's own text. Runs in the request: one model call, a few seconds."""
+    """Take a question; the worker answers it from the paper's text and the page polls for the answer."""
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
     text = request.POST.get("question", "").strip()[:500]
     if not text:
         return render(request, "cards/_answer_error.html", {"message": "Type a question first."})
     if not paper.pdf_file:
         return render(request, "cards/_answer_error.html", {"message": "The paper's PDF is not downloaded yet. Wait for its card, then ask."})
-    q = Question(user=request.user, paper=paper, text=text)
-    try:
-        with local_path(paper.pdf_file) as path:
-            pages = pdf_text.extract(path)
-    except pdf_text.NoTextLayer as exc:
-        return render(request, "cards/_answer_error.html", {"message": str(exc)})
-    earlier = Question.objects.filter(user=request.user, paper=paper).exclude(answer=[]).order_by("-created_at")[:3]
-    history = "\n".join(f"Q: {e.text}\nA: {' '.join(p['text'] for p in e.answer)}" for e in reversed(earlier)) or "(none)"
-    prompt = ANSWER_PROMPT.format(history=history, question=text)
-    llm = get_llm()
-    try:
-        out = with_retry(lambda: llm.complete_json(prompt, ANSWER_SCHEMA, pdf_text=page_marked_text(pages)), schema=ANSWER_SCHEMA)
-    except LLMError as exc:
-        log.warning("Answer failed for %s: %s", arxiv_id, exc)
-        q.error = "The model could not answer just now. Try again in a minute."
-        q.save()
-        return render(request, "cards/_qa.html", {"q": q, "paper": paper})
-    n = len(pages)
-    q.found_in_paper = bool(out.get("found_in_paper"))
-    q.answer = [
-        {"text": p["text"], "source_page": p.get("source_page") if isinstance(p.get("source_page"), int) and 1 <= p["source_page"] <= n else None}
-        for p in out["answer"] if p.get("text")
-    ]
-    q.save()
+    limit = settings.ASK_DAILY_LIMIT
+    asked = Question.objects.filter(user=request.user, created_at__gte=timezone.now() - timedelta(days=1)).count()
+    if asked >= limit:
+        return render(request, "cards/_answer_error.html", {
+            "message": f"You have asked {limit} questions in the last 24 hours, the daily limit. Ask again tomorrow."})
+    q = Question.objects.create(user=request.user, paper=paper, text=text, status="pending")
+    enqueue_answer(q.pk)
+    q.refresh_from_db()
     return render(request, "cards/_qa.html", {"q": q, "paper": paper})
+
+
+@login_required
+def question(request, arxiv_id: str, pk: int):
+    """One question's current state, polled by the page while the worker answers it."""
+    q = get_object_or_404(Question, pk=pk, user=request.user, paper__arxiv_id=arxiv_id)
+    if q.status in Question.OPEN and q.created_at < timezone.now() - ANSWER_TIMEOUT:
+        q.status, q.error = "failed", RETRY_LATER
+        q.save(update_fields=["status", "error"])
+    return render(request, "cards/_qa.html", {"q": q, "paper": q.paper})
 
 
 def related(request, arxiv_id: str):

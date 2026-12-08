@@ -50,3 +50,33 @@ def test_path_traversal_and_missing_are_404(client, video):
     assert (
         client.get("/media/videos/nope.mp4", HTTP_RANGE="bytes=0-10").status_code == 404
     )
+
+
+@pytest.mark.django_db
+def test_experiment_files_are_for_team_members_only(client, settings, tmp_path):
+    from django.contrib.auth.models import User
+
+    from experiments.models import Experiment, ExperimentFile
+    from teams.service import create_team
+
+    settings.MEDIA_ROOT = tmp_path
+    (tmp_path / "experiments").mkdir()
+    (tmp_path / "experiments" / "1-loss.png").write_bytes(b"png")
+    lam = User.objects.create_user("lam", password="x")
+    team = create_team(lam, "Video lab")
+    exp = Experiment.objects.create(team=team, uploaded_by=lam, run_key="r1", name="r1")
+    ExperimentFile.objects.create(experiment=exp, file="experiments/1-loss.png", name="loss.png")
+
+    assert client.get("/media/experiments/1-loss.png").status_code == 404
+    client.force_login(User.objects.create_user("stranger", password="x"))
+    assert client.get("/media/experiments/1-loss.png").status_code == 404
+    client.force_login(lam)
+    r = client.get("/media/experiments/1-loss.png")
+    assert r.status_code == 200 and body(r) == b"png"
+
+
+def test_unknown_folders_and_traversal_are_not_served(client, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    (tmp_path / "secret.txt").write_text("x")
+    assert client.get("/media/secret.txt").status_code == 404
+    assert client.get("/media/videos/../secret.txt").status_code == 404

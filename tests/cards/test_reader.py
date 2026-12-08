@@ -1,11 +1,14 @@
-import json
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
 import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
+from django.utils import timezone
 
+from cards import views as card_views
+from cards.answer import answer_question
 from cards.build import build_card
 from cards.models import Question
 from llm import retry as retry_mod
@@ -20,6 +23,12 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def no_sleep(monkeypatch):
     monkeypatch.setattr(retry_mod.time, "sleep", lambda s: None)
+
+
+@pytest.fixture(autouse=True)
+def answer_now(monkeypatch):
+    """The worker answers at once, as if the queue ran inline."""
+    monkeypatch.setattr(card_views, "enqueue_answer", answer_question)
 
 
 @pytest.fixture
@@ -86,6 +95,54 @@ def test_ask_failure_is_shown_not_raised(client, lam, ready_paper):
     FakeLLM.install({})
     html = client.post(reverse("cards:ask", args=[ready_paper.arxiv_id]), {"question": "Why?"}).content.decode()
     assert "could not answer" in html
+
+
+def test_ask_is_queued_and_polled_until_answered(client, lam, ready_paper, monkeypatch):
+    queued = []
+    monkeypatch.setattr(card_views, "enqueue_answer", queued.append)
+    html = client.post(reverse("cards:ask", args=[ready_paper.arxiv_id]), {"question": "How many heads?"}).content.decode()
+    q = Question.objects.get()
+    assert queued == [q.pk] and q.status == "pending"
+    poll = reverse("cards:question", args=[ready_paper.arxiv_id, q.pk])
+    assert f'hx-get="{poll}"' in html and "Reading the paper" in html
+    FakeLLM.install({"reader's question": {"answer": [{"text": "Eight.", "source_page": 2}], "found_in_paper": True}})
+    answer_question(q.pk)
+    html = client.get(poll).content.decode()
+    assert "Eight." in html and "hx-get" not in html
+
+
+def test_answering_twice_does_not_call_the_model_again(lam, ready_paper):
+    fake = FakeLLM.install({"reader's question": {"answer": [{"text": "Eight.", "source_page": 2}], "found_in_paper": True}})
+    q = Question.objects.create(user=lam, paper=ready_paper, text="How many heads?", status="pending")
+    answer_question(q.pk)
+    calls = len(fake.prompts)
+    answer_question(q.pk)
+    assert len(fake.prompts) == calls
+
+
+def test_a_question_whose_worker_died_shows_as_failed(client, lam, ready_paper):
+    q = Question.objects.create(user=lam, paper=ready_paper, text="Why?", status="pending")
+    Question.objects.filter(pk=q.pk).update(created_at=timezone.now() - timedelta(minutes=10))
+    html = client.get(reverse("cards:question", args=[ready_paper.arxiv_id, q.pk])).content.decode()
+    assert "could not answer" in html
+    assert Question.objects.get(pk=q.pk).status == "failed"
+
+
+def test_only_the_asker_can_poll_a_question(client, lam, ready_paper):
+    other = User.objects.create_user("bao", password="x")
+    q = Question.objects.create(user=other, paper=ready_paper, text="Why?", status="pending")
+    r = client.get(reverse("cards:question", args=[ready_paper.arxiv_id, q.pk]))
+    assert r.status_code == 404
+
+
+def test_ask_has_a_daily_limit(client, lam, ready_paper, settings):
+    settings.ASK_DAILY_LIMIT = 2
+    FakeLLM.install({"reader's question": {"answer": [{"text": "Eight.", "source_page": 2}], "found_in_paper": True}})
+    for _ in range(2):
+        client.post(reverse("cards:ask", args=[ready_paper.arxiv_id]), {"question": "How many heads?"})
+    html = client.post(reverse("cards:ask", args=[ready_paper.arxiv_id]), {"question": "Again?"}).content.decode()
+    assert "daily limit" in html
+    assert Question.objects.count() == 2
 
 
 def test_ask_needs_login(client, ready_paper):

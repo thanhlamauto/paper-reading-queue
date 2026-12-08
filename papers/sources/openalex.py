@@ -24,7 +24,7 @@ def _arxiv_id(work: dict) -> str | None:
 
     url = (work.get("ids") or {}).get("arxiv")
     if not url:
-        url = next((l.get("landing_page_url") for l in work.get("locations") or [] if "arxiv.org" in (l.get("landing_page_url") or "")), None)
+        url = next((loc.get("landing_page_url") for loc in work.get("locations") or [] if "arxiv.org" in (loc.get("landing_page_url") or "")), None)
     return normalize_id(url) if url else None
 
 

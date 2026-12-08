@@ -25,7 +25,7 @@ class Week:
         try:
             y, n = text.split("-W")
             w = cls(int(y), int(n))
-            w.monday  # validates
+            _ = w.monday  # raises ValueError for a week that does not exist
             return w
         except (ValueError, AttributeError):
             return None
