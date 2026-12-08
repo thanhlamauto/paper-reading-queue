@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load weeklytext %}
+{% block title %}{{ note.title }} · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="rs-narrow">
+  <p class="small"><a href="{% url 'research:meetings' team.slug %}">All meetings</a></p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ note.title }}</h1>
+      <p class="lede">{{ note.held_on|date:"l j F Y" }}{% if note.attendees.all %}. With {% for a in note.attendees.all %}{{ a.get_full_name|default:a.email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+    </div>
+    {% if note.author == user %}<a class="pill" href="{% url 'research:meeting_edit' team.slug note.pk %}">Edit</a>{% endif %}
+  </div>
+  {% if note.status == "draft" %}<div class="notice">A draft only you can see{% if note.source == "agent" %}, written by your Claude{% endif %}. Check it, then publish it to the team from Edit.</div>{% endif %}
+  {% if note.notes %}<section class="rs-card rs-update"><h2>Discussion</h2>{{ note.notes|lines }}</section>{% endif %}
+  {% if note.decisions %}<section class="rs-card rs-update"><h2>Decisions</h2>{{ note.decisions|lines }}</section>{% endif %}
+  {% if note.action_items %}<section class="rs-card rs-update"><h2>Action items</h2>{{ note.action_items|lines }}</section>{% endif %}
+  {% if note.experiments.all or note.papers.all %}
+  <p class="rs-links">{% for e in note.experiments.all %}<a class="pill" href="{{ e.get_absolute_url }}">{% include "_icon.html" with name="exp" %}{{ e.name }}</a>{% endfor %}{% for p in note.papers.all %}<a class="pill" href="{% url 'cards:card' p.arxiv_id %}">{% include "_icon.html" with name="daily" %}{{ p.title|truncatechars:50 }}</a>{% endfor %}</p>
+  {% endif %}
+  {% if note.author == user and note.status == "published" %}<form method="post" action="{% url 'research:meeting_unpublish' team.slug note.pk %}">{% csrf_token %}<button class="link">Take back to draft</button></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Meetings · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="rs-narrow">
+  <div class="page-head">
+    <div><h1 class="page-title">Meeting notes</h1><p class="lede">What {{ team.name }} discussed and decided, newest first. Your drafts show only to you.</p></div>
+    <a class="pill pill-strong" href="{% url 'research:meeting_new' team.slug %}">{% include "_icon.html" with name="plus" %}New notes</a>
+  </div>
+  {% if notes %}
+  <ul class="rs-list rs-meetings">
+    {% for n in notes %}
+    <li><a href="{{ n.get_absolute_url }}">
+      <span class="rs-date">{{ n.held_on|date:"j M Y" }}</span>
+      <span class="rs-title">{{ n.title }}<small>{% for a in n.attendees.all %}{{ a.get_full_name|default:a.email }}{% if not forloop.last %}, {% endif %}{% empty %}By {{ n.author.get_full_name|default:n.author.email }}{% endfor %}</small></span>
+      {% if n.status == "draft" %}<span class="chip-static">Draft</span>{% endif %}{% if n.source == "agent" %}<span class="chip-static">Written by Claude</span>{% endif %}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><strong>No meeting notes yet.</strong>Write them after your next group meeting, or give your Claude your rough notes and ask it to write them up; it saves a draft for you to check.</div>
+  {% endif %}
+</div>
+{% endblock %}

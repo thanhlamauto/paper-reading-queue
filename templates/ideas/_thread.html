@@ -1,0 +1,41 @@
+<div class="thread" id="thread">
+  {% if linked_ideas %}
+  <p class="small muted">Linked to {% for i in linked_ideas %}<a href="{{ i.get_absolute_url }}">{{ i.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% for c in comments %}
+  <article class="comment" id="c{{ c.pk }}">
+    <header><span class="avatar sm" aria-hidden="true">{{ c.author.email|default:c.author.username|slice:":1"|upper }}</span>
+      <strong>{{ c.author.get_full_name|default:c.author.email|default:"someone" }}</strong>
+      <time class="muted small" datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|timesince }} ago</time>
+      {% if c.page %}<a class="page-ref cite" href="#" data-page="{{ c.page }}">p. {{ c.page }}</a>{% endif %}
+    </header>
+    {% if c.quote %}<blockquote class="quote">{{ c.quote }}</blockquote>{% endif %}
+    <div class="body">{{ c.body|linebreaksbr }}</div>
+    {% for r in c.replies.all %}
+    <div class="reply">
+      <header><span class="avatar sm" aria-hidden="true">{{ r.author.email|default:r.author.username|slice:":1"|upper }}</span>
+        <strong>{{ r.author.get_full_name|default:r.author.email|default:"someone" }}</strong>
+        <time class="muted small" datetime="{{ r.created_at|date:'c' }}">{{ r.created_at|timesince }} ago</time></header>
+      <div class="body">{{ r.body|linebreaksbr }}</div>
+    </div>
+    {% endfor %}
+    <details class="reply-box">
+      <summary class="small">Reply</summary>
+      <form hx-post="{{ post_url }}" hx-target="#thread" hx-swap="outerHTML">{% csrf_token %}
+        <input type="hidden" name="parent" value="{{ c.pk }}">
+        <textarea name="body" rows="2" required maxlength="5000" aria-label="Your reply"></textarea>
+        <button>Reply</button>
+      </form>
+    </details>
+  </article>
+  {% empty %}
+  <p class="muted small">No discussion yet. Start it: ask a question, raise a doubt, or note what to try.</p>
+  {% endfor %}
+  <form class="new-comment" hx-post="{{ post_url }}" hx-target="#thread" hx-swap="outerHTML">{% csrf_token %}
+    <blockquote class="quote pending-quote" hidden></blockquote>
+    <input type="hidden" name="quote" value="">
+    <input type="hidden" name="page" value="">
+    <textarea name="body" rows="3" required maxlength="5000" placeholder="Add to the discussion" aria-label="Your comment"></textarea>
+    <button>Post</button>
+  </form>
+</div>

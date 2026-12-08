@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Results · {{ paper.title }}{% endblock %}
+{% block content %}
+{% include "cards/_header.html" %}
+{% if paper.card_status == "ready" %}
+  {% for t in paper.result_tables.all %}
+    <figure class="result-table"><figcaption>{{ t.caption }}<span class="page-ref">p. {{ t.source_page }}</span></figcaption>
+    <table><thead><tr>{% for c in t.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in t.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></figure>
+  {% empty %}
+    <div class="empty"><strong>No results tables found in this paper.</strong>It may be a theory or position paper.</div>
+  {% endfor %}
+  {% if paper.metrics.all %}
+  <h2>What the metrics mean</h2>
+  <div class="metrics">
+    {% for m in paper.metrics.all %}
+    <div class="metric">
+      <h3>{{ m.name }}{% if m.higher_is_better is True %}<span class="direction">Higher is better</span>{% elif m.higher_is_better is False %}<span class="direction">Lower is better</span>{% endif %}</h3>
+      <p>{{ m.explanation }}<span class="page-ref">p. {{ m.source_page }}</span></p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if s.analysis %}
+  <div class="prose"><h2>Reading the results</h2>
+  <ul>{% for it in s.analysis %}<li>{{ it.text }}<span class="page-ref">p. {{ it.source_page }}</span></li>{% endfor %}</ul></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if note %}Edit meeting notes{% else %}New meeting notes{% endif %} · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="rs-narrow">
+  <h1 class="page-title">{% if note %}Edit meeting notes{% else %}New meeting notes{% endif %}</h1>
+  <p class="lede">A draft only you can see until you publish it. Write one point per line.</p>
+  {% if error %}<div class="notice bad" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" class="update-form rs-form">{% csrf_token %}
+    <div class="rs-row">
+      <div class="grow"><label for="f-title">Title</label><input id="f-title" name="title" maxlength="200" required value="{% if post %}{{ post.title }}{% else %}{{ note.title|default:'Group meeting' }}{% endif %}"></div>
+      <div><label for="f-date">Date</label><input id="f-date" type="date" name="held_on" value="{% if post %}{{ post.held_on }}{% elif note %}{{ note.held_on|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}"></div>
+    </div>
+    <fieldset class="rs-attendees"><legend>Who was there</legend>
+      {% for u, uname, on in members %}<label class="check"><input type="checkbox" name="attendees" value="{{ u.pk }}"{% if on %} checked{% endif %}> {{ uname }}</label>{% endfor %}
+    </fieldset>
+    <label for="f-notes">Discussion</label>
+    <textarea id="f-notes" name="notes" rows="7" placeholder="Bảo: exp7 FVD dropped to 212 with the new sampler&#10;Minh: cache hit rate is still low on long clips">{% if post %}{{ post.notes }}{% else %}{{ note.notes }}{% endif %}</textarea>
+    <label for="f-dec">Decisions</label>
+    <textarea id="f-dec" name="decisions" rows="3" placeholder="Keep the new sampler for all runs">{% if post %}{{ post.decisions }}{% else %}{{ note.decisions }}{% endif %}</textarea>
+    <label for="f-act">Action items</label>
+    <textarea id="f-act" name="action_items" rows="4" placeholder="Bảo: rerun exp7 with 3 seeds by Friday">{% if post %}{{ post.action_items }}{% else %}{{ note.action_items }}{% endif %}</textarea>
+    <div class="form-actions">
+      <button name="action" value="publish">Publish to the team</button>
+      <button class="quiet" name="action" value="draft">Save draft</button>
+      <a href="{% if note %}{{ note.get_absolute_url }}{% else %}{% url 'research:meetings' team.slug %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

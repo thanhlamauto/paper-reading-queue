@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Your update · {{ team.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'weekly:week' team.slug %}?w={{ week }}">{% if is_current %}This week{% else %}Week {{ week.number }}{% endif %}</a></p>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Your update</h1>
+    <p class="lede">{{ week.label }}. {% if upd.status == 'published' %}Published: your team can see it.{% else %}A draft only you can see until you publish it.{% endif %}</p>
+  </div>
+</div>
+{% if error %}<div class="notice bad" role="alert">{{ error }}</div>{% endif %}
+<div class="cols">
+  <form method="post" class="update-form" id="upd-form">{% csrf_token %}
+    <input type="hidden" name="w" value="{{ week }}">
+    {% for key, label in sections %}
+    <label for="f-{{ key }}">{{ label }}</label>
+    <textarea id="f-{{ key }}" name="{{ key }}" rows="{% if key == 'done' or key == 'results' %}6{% else %}3{% endif %}" maxlength="5000">{% if key == 'done' %}{{ upd.done }}{% elif key == 'results' %}{{ upd.results }}{% elif key == 'next' %}{{ upd.next }}{% else %}{{ upd.blockers }}{% endif %}</textarea>
+    {% endfor %}
+    <div class="form-actions">
+      {% if upd.status == 'published' %}
+      <button name="action" value="publish">Save</button>
+      <button class="quiet" name="action" value="unpublish">Unpublish</button>
+      {% else %}
+      <button name="action" value="publish">Publish</button>
+      <button class="quiet" name="action" value="save">Save draft</button>
+      {% endif %}
+    </div>
+  </form>
+  <aside>
+    {% if upd.status != 'published' %}
+    <section class="panel">
+      <h2>Start from your week</h2>
+      <p class="small">Fill the empty sections from the runs you uploaded, the ideas you proposed and the comments you wrote this week. It only fills empty boxes and never publishes.</p>
+      <button class="quiet" form="upd-form" name="action" value="draft">Draft from my week</button>
+      <p class="small muted">Your own Claude can also draft it from your machine: ask it for "my weekly update" with the experiment-report skill.</p>
+    </section>
+    {% endif %}
+    <section class="panel">
+      <h2>Tips</h2>
+      <p class="small">Start lines with "- " for a list. Give numbers with the setting they came from. Put what you are stuck on under Need help with: it gets its own slide in the meeting.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

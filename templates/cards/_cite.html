@@ -1,0 +1,1 @@
+{% if page %}<a class="page-ref cite" data-page="{{ page }}" href="{% if paper.pdf_file %}{{ paper.pdf_file.url }}{% else %}{{ paper.pdf_url }}{% endif %}#page={{ page }}" target="_blank" rel="noopener" title="Open page {{ page }} of the PDF">p. {{ page }}</a>{% endif %}

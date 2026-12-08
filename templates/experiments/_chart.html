@@ -1,0 +1,20 @@
+{# one metric: name, c = line_chart(...) #}
+<figure class="chart">
+  <figcaption><strong>{{ name }}</strong>{% if c.series|length == 1 %} <span class="muted small">last {{ c.series.0.last }}</span>{% endif %}</figcaption>
+  {% if c.series|length > 1 %}
+  <ul class="legend">{% for s in c.series %}<li><span class="swatch" style="background:{{ s.color }}"></span>{{ s.label }} <span class="muted">last {{ s.last }}</span></li>{% endfor %}</ul>
+  {% endif %}
+  <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ name }} by step">
+    {% for t in c.yticks %}<line class="grid" x1="{{ c.plot.x0 }}" x2="{{ c.plot.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="tick" x="{{ c.plot.x0|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.label }}</text>{% endfor %}
+    {% for t in c.xticks %}<text class="tick" x="{{ t.x }}" y="{{ c.plot.y1|add:'18' }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
+    {% for s in c.series %}
+    <path d="{{ s.d }}" fill="none" stroke="{{ s.color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <g class="pts">{% for p in s.points %}<g class="pt"><circle class="hit" cx="{{ p.0 }}" cy="{{ p.1 }}" r="8"/><circle class="dot" cx="{{ p.0 }}" cy="{{ p.1 }}" r="4" fill="{{ s.color }}"/><title>{{ s.label }}, step {{ p.2|floatformat:"-2" }}: {{ p.3 }}</title></g>{% endfor %}</g>
+    {% endfor %}
+  </svg>
+  <details class="chart-table"><summary class="small">Show as table</summary>
+    <table class="data"><thead><tr><th>Run</th><th>Step</th><th>{{ name }}</th></tr></thead><tbody>
+      {% for s in c.series %}{% for p in s.points %}<tr><td>{{ s.label }}</td><td>{{ p.2|floatformat:"-2" }}</td><td>{{ p.3 }}</td></tr>{% endfor %}{% endfor %}
+    </tbody></table>
+  </details>
+</figure>

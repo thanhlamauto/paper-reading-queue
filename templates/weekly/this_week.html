@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load weeklytext %}
+{% block title %}This week · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{% if is_current %}This week{% else %}Week {{ week.number }}{% endif %}</h1>
+    <p class="lede">{{ week.label }} · {{ team.name }}</p>
+  </div>
+  <nav class="week-nav" aria-label="Weeks">
+    <a class="button" href="{% url 'weekly:slides' team.slug %}?w={{ week }}">Meeting slides</a>
+    <a class="button quiet" href="?w={{ week.prev }}">Previous week</a>
+    {% if not is_current %}<a class="button quiet" href="?w={{ week.next }}">Next week</a>{% endif %}
+  </nav>
+</div>
+
+<div class="cols">
+  <div>
+    {% if updates %}
+    <section class="updates">
+      <h2>Updates</h2>
+      {% for u in updates %}
+      <article class="panel update" id="u{{ u.pk }}">
+        <header><span class="avatar" aria-hidden="true">{{ u.author.email|default:u.author.username|slice:":1"|upper }}</span>
+          <strong>{{ u.author.get_full_name|default:u.author.email }}</strong>
+          <span class="muted small">published {{ u.published_at|date:"D, M j" }}</span>
+          {% if u.author == user %}<a class="small" href="{% url 'weekly:update' team.slug %}?w={{ week }}">Edit</a>{% endif %}</header>
+        {% for key, label, text in u.sections %}<h3>{{ label }}</h3><div class="u-text">{{ text|bullets }}</div>{% endfor %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+    <section class="panel">
+      <h2>Ideas</h2>
+      {% if new_ideas or moved_ideas %}
+      <ul class="feed-list">
+        {% for i in new_ideas %}<li><span class="status s-{{ i.status }}">{{ i.get_status_display }}</span> <a href="{{ i.get_absolute_url }}">{{ i.title }}</a> <span class="muted small">new, by {{ i.author.get_full_name|default:i.author.email }}</span></li>{% endfor %}
+        {% for i in moved_ideas %}<li><span class="status s-{{ i.status }}">{{ i.get_status_display }}</span> <a href="{{ i.get_absolute_url }}">{{ i.title }}</a> <span class="muted small">moved to {{ i.get_status_display|lower }}</span></li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted small">No new ideas or status changes this week. <a href="{% url 'ideas:new' team.slug %}">Add one</a>.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>Discussions</h2>
+      {% if idea_talk or paper_talk %}
+      <ul class="feed-list">
+        {% for i in idea_talk %}<li><a href="{{ i.get_absolute_url }}">{{ i.title }}</a> <span class="muted small">{{ i.n }} comment{{ i.n|pluralize }}</span></li>{% endfor %}
+        {% for p in paper_talk %}<li><a href="{% url 'cards:card' p.paper__arxiv_id %}">{{ p.paper__title }}</a> <span class="muted small">paper · {{ p.n }} comment{{ p.n|pluralize }}</span></li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted small">Quiet week so far.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>Experiments</h2>
+      {% if runs %}
+      <ul class="feed-list">
+        {% for e in runs %}<li>{% include "experiments/_run_status.html" %} <a href="{{ e.get_absolute_url }}">{{ e.name }}</a> <span class="muted small">{{ e.uploaded_by.get_full_name|default:e.uploaded_by.email }}{% if e.idea %}, for {{ e.idea.title|truncatechars:40 }}{% endif %}</span>{% if e.summary %}<p class="small">{{ e.summary|truncatewords:28 }}</p>{% endif %}</li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted small">No runs uploaded this week. Ask your Claude to report one: <a href="{% url 'videos:connect' %}#experiments">how</a>.</p>{% endif %}
+    </section>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Weekly updates</h2>
+      <ul class="people">
+        {% for m in members %}<li><span class="avatar" aria-hidden="true">{{ m.user.email|default:m.user.username|slice:":1"|upper }}</span><span class="who">{{ m.user.get_full_name|default:m.user.email }}
+          {% for u in updates %}{% if u.author_id == m.user_id %}<small><a href="#u{{ u.pk }}">published</a></small>{% endif %}{% endfor %}
+          {% if not m.user_id in published_ids %}<small>no update yet</small>{% endif %}</span></li>{% endfor %}
+      </ul>
+      <a class="button{% if mine.status == 'published' %} quiet{% endif %}" href="{% url 'weekly:update' team.slug %}?w={{ week }}">{% if not mine %}Write your update{% elif mine.status == 'draft' %}Finish your draft{% else %}Edit your update{% endif %}</a>
+    </section>
+    <section class="panel">
+      <h2>Papers the team saved</h2>
+      <ul class="mini-papers">
+        {% for q in reading %}<li><a href="{% url 'cards:card' q.paper.arxiv_id %}">{{ q.paper.title }}</a> <span class="muted small">{{ q.user.get_full_name|default:q.user.email }}</span></li>
+        {% empty %}<li class="muted small">Nothing saved this week.</li>{% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

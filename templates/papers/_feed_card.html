@@ -1,0 +1,26 @@
+{# One paper in a feed. Needs p (Paper); optional item (DailyItem, adds upvote and reasons), queued (set of arXiv ids). #}
+{% url 'cards:card' p.arxiv_id as card_url %}
+<article class="pcard">
+  <h2 class="pcard-title"><a href="{% if item %}{% url 'daily:open' team.slug p.arxiv_id %}{% else %}{{ card_url }}{% endif %}">{{ p.title }}</a></h2>
+  <p class="pcard-authors">
+    {% for a in p.authors|slice:":3" %}<span class="author"><span class="initial" aria-hidden="true">{{ a|slice:":1" }}</span>{{ a }}</span>{% endfor %}
+    {% if p.authors|length > 3 %}<span class="more-authors">+{{ p.authors|length|add:"-3" }}</span>{% endif %}
+  </p>
+  <p class="pcard-tldr">{{ p.headline }}</p>
+  {% if item and item.reasons %}<p class="pcard-why">{% for r in item.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</p>{% endif %}
+  {% if p.thumbnail %}
+  <a class="pcard-thumb" href="{{ card_url }}" tabindex="-1" aria-hidden="true"><img src="{{ p.thumbnail.url }}" alt="" loading="lazy"></a>
+  {% endif %}
+  <footer class="pcard-foot">
+    {% if item %}{% with votes=item.votes voted=item.voted %}{% include "daily/_vote.html" %}{% endwith %}{% endif %}
+    <a class="pill" href="{{ card_url }}#discuss" title="Team discussion">{% include "_icon.html" with name="comment" %}<span>{{ p.n_comments|default:0 }}</span></a>
+    {% if user.is_authenticated and not item %}
+      {% if p.arxiv_id in queued %}<span class="pill on" title="In your saved list">{% include "_icon.html" with name="saved" %}<span>Saved</span></span>
+      {% else %}<form method="post" action="{% url 'papers:import' %}">{% csrf_token %}<input type="hidden" name="arxiv" value="{{ p.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="pill" title="Save to read later">{% include "_icon.html" with name="saved" %}<span>Save</span></button></form>{% endif %}
+    {% endif %}
+    {% if p.card_status == "ready" %}<a class="pill" href="{% url 'cards:slides' p.arxiv_id %}" title="Slides for the meeting">{% include "_icon.html" with name="slides" %}<span>Slides</span></a>{% endif %}
+    <span class="pcard-meta">{% if p.published %}{{ p.published|date:"M j, Y" }}{% endif %}</span>
+    <a class="pcard-arxiv" href="https://arxiv.org/abs/{{ p.arxiv_id }}" target="_blank" rel="noopener" title="Open on arXiv">{{ p.arxiv_id }}{% include "_icon.html" with name="link" %}</a>
+  </footer>
+</article>

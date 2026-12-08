@@ -1,0 +1,128 @@
+import logging
+from datetime import timedelta
+
+import httpx
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from papers.models import Paper
+from papers.sources import semantic_scholar
+from reading.models import QueueItem
+
+from .answer import RETRY_LATER
+from .models import Question
+from .tasks import enqueue_answer, enqueue_card
+
+# A question still pending after this long lost its worker; the page shows it as failed.
+ANSWER_TIMEOUT = timedelta(minutes=5)
+
+log = logging.getLogger(__name__)
+
+
+def _context(request, paper, tab):
+    item = None
+    if request.user.is_authenticated:
+        item = QueueItem.objects.filter(user=request.user, paper=paper).first()
+    return {"paper": paper, "tab": tab, "item": item, "statuses": QueueItem.STATUS, "s": paper.summary or {}}
+
+
+def _fallback_overview(s: dict) -> list[dict]:
+    """Cards built before the overview existed still read as a short article."""
+    parts = [("The problem", s.get("motivation")), ("What the paper does", s.get("summary")), ("What the results show", s.get("analysis"))]
+    return [{"heading": h, "paragraphs": items} for h, items in parts if items]
+
+
+def card(request, arxiv_id: str):
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    ctx = _context(request, paper, "card")
+    ctx["overview"] = ctx["s"].get("overview") or _fallback_overview(ctx["s"])
+    ctx["questions"] = Question.objects.filter(user=request.user, paper=paper) if request.user.is_authenticated else []
+    return render(request, "cards/card.html", ctx)
+
+
+def results(request, arxiv_id: str):
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    return render(request, "cards/results.html", _context(request, paper, "results"))
+
+
+@login_required
+@require_POST
+def retry(request, arxiv_id: str):
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    if Paper.objects.filter(pk=paper.pk, card_status="failed").update(card_status="pending", card_error=""):
+        enqueue_card(paper.pk)
+    return redirect("cards:card", arxiv_id=arxiv_id)
+
+
+@login_required
+@require_POST
+def ask(request, arxiv_id: str):
+    """Take a question; the worker answers it from the paper's text and the page polls for the answer."""
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    text = request.POST.get("question", "").strip()[:500]
+    if not text:
+        return render(request, "cards/_answer_error.html", {"message": "Type a question first."})
+    if not paper.pdf_file:
+        return render(request, "cards/_answer_error.html", {"message": "The paper's PDF is not downloaded yet. Wait for its card, then ask."})
+    limit = settings.ASK_DAILY_LIMIT
+    asked = Question.objects.filter(user=request.user, created_at__gte=timezone.now() - timedelta(days=1)).count()
+    if asked >= limit:
+        return render(request, "cards/_answer_error.html", {
+            "message": f"You have asked {limit} questions in the last 24 hours, the daily limit. Ask again tomorrow."})
+    q = Question.objects.create(user=request.user, paper=paper, text=text, status="pending")
+    enqueue_answer(q.pk)
+    q.refresh_from_db()
+    return render(request, "cards/_qa.html", {"q": q, "paper": paper})
+
+
+@login_required
+def question(request, arxiv_id: str, pk: int):
+    """One question's current state, polled by the page while the worker answers it."""
+    q = get_object_or_404(Question, pk=pk, user=request.user, paper__arxiv_id=arxiv_id)
+    if q.status in Question.OPEN and q.created_at < timezone.now() - ANSWER_TIMEOUT:
+        q.status, q.error = "failed", RETRY_LATER
+        q.save(update_fields=["status", "error"])
+    return render(request, "cards/_qa.html", {"q": q, "paper": q.paper})
+
+
+def related(request, arxiv_id: str):
+    """Papers this one builds on. Fetched once from Semantic Scholar, then kept."""
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    error = ""
+    if paper.related is None:
+        try:
+            paper.related = semantic_scholar.references(paper.arxiv_id)
+            paper.save(update_fields=["related"])
+        except (httpx.HTTPError, ValueError):
+            error = "Semantic Scholar could not be reached, so related papers are not shown."
+    queued, known = set(), set()
+    ids = [r["arxiv_id"] for r in paper.related or []]
+    if request.user.is_authenticated:
+        queued = set(QueueItem.objects.filter(user=request.user, paper__arxiv_id__in=ids).values_list("paper__arxiv_id", flat=True))
+    known = set(Paper.objects.filter(arxiv_id__in=ids, card_status="ready").values_list("arxiv_id", flat=True))
+    return render(request, "cards/_related.html", {"paper": paper, "refs": paper.related or [], "error": error, "queued": queued, "known": known})
+
+
+def slides(request, arxiv_id: str):
+    """A short deck for presenting the paper at the team meeting, built from its card: no extra model call."""
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    if paper.card_status != "ready":
+        return redirect("cards:card", arxiv_id=arxiv_id)
+    s = paper.summary or {}
+    sections = s.get("overview") or _fallback_overview(s)
+    asks = []
+    from teams.service import current_team
+
+    team = current_team(request) if request.user.is_authenticated else None
+    if team:
+        from ideas.models import Comment
+
+        asks = list(Comment.objects.filter(team=team, paper=paper, parent__isnull=True).select_related("author")
+                    .order_by("-created_at")[:6])
+    return render(request, "cards/slides.html", {
+        "paper": paper, "sections": sections[:6], "table": paper.result_tables.first(),
+        "analysis": s.get("analysis") or [], "asks": asks,
+    })

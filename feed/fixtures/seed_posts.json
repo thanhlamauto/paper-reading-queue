@@ -1,0 +1,15 @@
+{
+  "note": "Made-up sample posts from made-up accounts, for demos without the paid X API. Links point to real arXiv papers.",
+  "sources": [
+    {"handle": "sample_vision_lab", "field": "computer vision"},
+    {"handle": "sample_llm_digest", "field": "llms"},
+    {"handle": "sample_genmodels", "field": "diffusion models"}
+  ],
+  "posts": [
+    {"post_id": "seed-1", "handle": "sample_vision_lab", "posted_at": "2026-12-02T08:10:00Z", "text": "[Sample post] Re-reading ViT: patches as tokens still holds up. https://arxiv.org/abs/2010.11929"},
+    {"post_id": "seed-2", "handle": "sample_llm_digest", "posted_at": "2026-12-02T09:30:00Z", "text": "[Sample post] LoRA remains the default way to fine-tune big models cheaply. https://arxiv.org/abs/2106.09685"},
+    {"post_id": "seed-3", "handle": "sample_genmodels", "posted_at": "2026-12-01T16:45:00Z", "text": "[Sample post] DDPM is still the clearest intro to diffusion. https://arxiv.org/pdf/2006.11239v2"},
+    {"post_id": "seed-4", "handle": "sample_llm_digest", "posted_at": "2026-12-01T12:00:00Z", "text": "[Sample post] The paper that started it all. https://arxiv.org/abs/1706.03762"},
+    {"post_id": "seed-5", "handle": "sample_vision_lab", "posted_at": "2026-11-30T10:00:00Z", "text": "[Sample post] Residual connections, ten years on. https://arxiv.org/abs/1512.03385"}
+  ]
+}

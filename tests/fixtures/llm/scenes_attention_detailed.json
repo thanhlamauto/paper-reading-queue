@@ -1,0 +1,5 @@
+{"narrations": [
+  {"scene": 0, "text": "This video explains Attention Is All You Need."},
+  {"scene": 1, "text": "Recurrent networks read one token at a time, which makes training slow."},
+  {"scene": 2, "text": "The model is a stack of three blocks."}
+]}

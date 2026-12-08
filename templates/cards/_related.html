@@ -1,0 +1,22 @@
+<h2>Builds on</h2>
+{% if error %}<p class="muted small">{{ error }}</p>
+{% elif refs %}
+<p class="muted small">The most cited earlier papers it references that are on arXiv.</p>
+<ul class="refs">
+  {% for r in refs %}
+  <li>
+    <div>
+      {% if r.arxiv_id in known %}<a class="ref-title" href="{% url 'cards:card' r.arxiv_id %}">{{ r.title }}</a>
+      {% else %}<a class="ref-title" href="https://arxiv.org/abs/{{ r.arxiv_id }}" target="_blank" rel="noopener">{{ r.title }}</a>{% endif %}
+      <span class="muted small">{% if r.year %}{{ r.year }}, {% endif %}cited {{ r.citations }} times</span>
+    </div>
+    {% if user.is_authenticated %}
+      {% if r.arxiv_id in queued %}<span class="chip ready">In your queue</span>
+      {% else %}<form method="post" action="{% url 'papers:import' %}">{% csrf_token %}
+        <input type="hidden" name="arxiv" value="{{ r.arxiv_id }}"><input type="hidden" name="next" value="{% url 'cards:card' paper.arxiv_id %}">
+        <button class="quiet">Add to queue</button></form>{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted small">No earlier arXiv papers were found in its references.</p>{% endif %}

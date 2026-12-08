@@ -1,0 +1,10 @@
+<div class="qa"{% if q.status == "pending" or q.status == "answering" %} hx-get="{% url 'cards:question' paper.arxiv_id q.pk %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <p class="q">{{ q.text }}</p>
+  {% if q.status == "pending" or q.status == "answering" %}<p class="a muted small busy" role="status">Reading the paper for the answer.</p>
+  {% elif q.error %}<p class="a bad">{{ q.error }}</p>
+  {% else %}
+  <div class="a{% if not q.found_in_paper %} not-found{% endif %}">
+    {% for p in q.answer %}<p>{{ p.text }}{% include "cards/_cite.html" with page=p.source_page %}</p>{% endfor %}
+  </div>
+  {% endif %}
+</div>

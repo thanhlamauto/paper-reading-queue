@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Ideas · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Ideas</h1><p class="lede">What the team thinks is worth trying, and what came of it.</p></div>
+  <a class="button" href="{% url 'ideas:new' team.slug %}">New idea</a>
+</div>
+<nav class="filters" aria-label="Filter by status">
+  <a href="?"{% if not status %} aria-current="page"{% endif %}>All<span class="count">{{ total }}</span></a>
+  {% for s, label, n in tabs %}<a href="?status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ label }}<span class="count">{{ n }}</span></a>{% endfor %}
+</nav>
+{% if ideas %}
+<ul class="idea-list">
+  {% for i in ideas %}
+  <li>
+    <span class="status s-{{ i.status }}">{{ i.get_status_display }}</span>
+    <a class="title" href="{{ i.get_absolute_url }}">{{ i.title }}</a>
+    <p class="hyp">{{ i.hypothesis|truncatewords:30 }}</p>
+    <p class="meta">{{ i.author.get_full_name|default:i.author.email }} · updated {{ i.updated_at|timesince }} ago · {{ i.n_comments }} comment{{ i.n_comments|pluralize }} · {{ i.n_papers }} paper{{ i.n_papers|pluralize }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><strong>{% if status %}No ideas here.{% else %}No ideas yet.{% endif %}</strong>Write down a hypothesis the team could test, and link the papers it comes from.</div>
+{% endif %}
+{% endblock %}

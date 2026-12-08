@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Your fields · Weekly Research Discussion{% endblock %}
+{% block content %}
+<h1>Your research fields</h1>
+<p class="small"><a href="{% url 'videos:connect' %}">Connect your Claude</a> to make overview videos with your own Claude plan.</p>
+<p class="lede">Search results and the daily feed put papers in these fields first.</p>
+<form method="post" class="panel" style="max-width:620px">{% csrf_token %}
+  {{ formset.management_form }}
+  {% for form in formset %}
+    <div class="interest-row">{{ form.field }}{{ form.level }}</div>
+  {% endfor %}
+  <button>Save fields</button>
+</form>
+{% endblock %}

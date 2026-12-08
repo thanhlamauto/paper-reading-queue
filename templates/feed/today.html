@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Feed · Weekly Research Discussion{% endblock %}
+{% block content %}
+<h1>Today's feed</h1>
+<p class="lede">{% if fields %}Posts about {{ fields|join:", " }} come first.{% else %}<a href="{% url 'accounts:profile' %}">Add your research fields</a> to see the posts you care about first.{% endif %}</p>
+{% if posts %}
+<div class="panel">
+{% for p in posts %}
+<article class="post">
+  <div><span class="who">@{{ p.source.handle }}</span> <span class="muted small">{{ p.source.field }}, {{ p.posted_at|date:"M j, H:i" }}</span></div>
+  <p>{{ p.text|urlize }}</p>
+  {% if p.arxiv_id %}
+    {% if p.arxiv_id in queued %}<span class="chip ready">In your queue</span>{% else %}
+    <form method="post" action="{% url 'papers:import' %}">{% csrf_token %}
+      <input type="hidden" name="arxiv" value="{{ p.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="quiet">Add {{ p.arxiv_id }} to queue</button>
+    </form>{% endif %}
+  {% endif %}
+</article>
+{% endfor %}
+</div>
+{% else %}<div class="empty"><strong>No posts yet.</strong>The feed updates once a day.</div>{% endif %}
+{% endblock %}

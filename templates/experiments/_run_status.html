@@ -1,0 +1,1 @@
+<span class="chip{% if e.run_status == 'finished' %} ready{% elif e.run_status == 'running' %} pending{% elif e.run_status == 'failed' %} failed{% endif %}">{{ e.get_run_status_display }}</span>

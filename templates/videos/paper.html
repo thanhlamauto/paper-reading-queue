@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load queue_extras %}
+{% block title %}Videos · {{ paper.title }}{% endblock %}
+{% block content %}
+{% include "cards/_header.html" %}
+{% for m in modes %}
+<section class="video-mode" aria-labelledby="mode-{{ m.key }}">
+  <header>
+    <h2 id="mode-{{ m.key }}">Overview video</h2>
+    <span class="muted small">The problem, the key idea and the main result, in about two minutes</span>
+  </header>
+  {% if m.video %}
+    <video controls preload="metadata" src="{{ m.video.mp4.url }}" id="player-{{ m.key }}">
+      {% if m.video.subtitles %}<track kind="captions" src="{{ m.video.subtitles.url }}" srclang="en" label="English" default>{% endif %}
+    </video>
+    {% if m.video.chapters %}
+    <ul class="chapters" aria-label="Chapters">
+      {% for c in m.video.chapters %}<li><button type="button" onclick="var v=document.getElementById('player-{{ m.key }}');v.currentTime={{ c.start_s }};v.play();"><span class="time">{{ c.start_s|mmss }}</span>{{ c.title }}</button></li>{% endfor %}
+    </ul>
+    {% endif %}
+  {% elif m.job and m.job.state != "ready" %}
+    {% include "videos/_job_status.html" with job=m.job %}
+  {% elif user.is_authenticated %}
+    {% if byo and not agent %}
+      <p>Videos are made by your own Claude. <a class="button" href="{% url 'videos:connect' %}">Connect your Claude</a></p>
+      <p class="small muted">Claude Code on your computer reads the paper and makes the video with the explainer-video skill, using your own Claude plan.</p>
+    {% elif paper.card_status == "ready" %}
+      {% if byo and not agent.online %}<p class="notice small">Your video agent has not checked in for a while. Start it on your computer (see <a href="{% url 'videos:connect' %}">Connect Claude</a>); the video starts when it does.</p>{% endif %}
+      <form method="post" action="{% url 'videos:request' paper.arxiv_id %}">{% csrf_token %}
+        <input type="hidden" name="mode" value="{{ m.key }}"><button>Make this video</button>
+      </form>
+      <p class="small muted">{% if byo %}Takes 15 to 30 minutes on your computer.{% else %}Takes a few minutes.{% endif %} You can leave this page; anyone who queues this paper gets the same video.</p>
+    {% else %}<p class="muted">You can make this video once the paper's card is ready.</p>{% endif %}
+  {% else %}<p class="muted"><a href="{% url 'account_login' %}">Log in</a> to make this video.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

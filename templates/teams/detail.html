@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t.name }} · Weekly Research Discussion{% endblock %}
+{% block content %}
+<div class="team-head">
+  <span class="team-dot" aria-hidden="true">{{ t.name|slice:":1"|upper }}</span>
+  <div>
+    <h1>{{ t.name }}</h1>
+    {% if t.description %}<p class="muted" style="margin:4px 0 0">{{ t.description }}</p>{% endif %}
+  </div>
+</div>
+{% if t.topics %}<ul class="topics" aria-label="Topics followed">{% for x in t.topics %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+
+<div class="cols" style="margin-top:28px">
+  <section class="panel">
+    <h2>Members</h2>
+    <ul class="people">
+      {% for m in members %}
+      <li>
+        <span class="avatar" aria-hidden="true">{{ m.user.email|default:m.user.username|slice:":1"|upper }}</span>
+        <span class="who">{{ m.user.get_full_name|default:m.user.email|default:m.user.username }}<small>{{ m.get_role_display }} · joined {{ m.joined_at|date:"M j, Y" }}</small></span>
+        {% if owner and m.user != user %}
+        <form method="post" action="{% url 'teams:remove' t.slug m.user.pk %}">{% csrf_token %}<button class="quiet">Remove</button></form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <div>
+    {% if owner %}
+    <section class="panel">
+      <h2>Invite people</h2>
+      <p class="muted small">Anyone with a link can join after they log in. Links last 14 days.</p>
+      {% for i in invites %}
+      <div class="invite-link">
+        <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ i.get_absolute_url }}" aria-label="Invite link" onclick="this.select()">
+        <form method="post" action="{% url 'teams:revoke' t.slug i.token %}">{% csrf_token %}<button class="quiet">Revoke</button></form>
+      </div>
+      <p class="muted small">Expires {{ i.expires_at|date:"M j" }}{% if i.uses %}, used {{ i.uses }} time{{ i.uses|pluralize }}{% endif %}</p>
+      {% empty %}
+      <form method="post" action="{% url 'teams:invite' t.slug %}">{% csrf_token %}<button>Make an invite link</button></form>
+      {% endfor %}
+    </section>
+    <section class="panel">
+      <h2>Settings</h2>
+      <form method="post">{% csrf_token %}
+        {% for f in form %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}{{ f.errors }}</div>{% endfor %}
+        <button>Save</button>
+      </form>
+    </section>
+    {% endif %}
+    <form method="post" action="{% url 'teams:leave' t.slug %}">{% csrf_token %}<button class="link">Leave {{ t.name }}</button></form>
+  </div>
+</div>
+{% endblock %}
