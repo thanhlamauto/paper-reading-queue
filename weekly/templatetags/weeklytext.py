@@ -26,3 +26,16 @@ def bullets(text: str):
             flush()
     flush()
     return mark_safe("".join(out))
+
+
+@register.filter
+def lines(text: str):
+    """Plain text to a list: every non-empty line is one item (a leading '- ' or '* ' is dropped)."""
+    items = []
+    for line in (text or "").splitlines():
+        s = line.strip()
+        if s[:2] in ("- ", "* "):
+            s = s[2:]
+        if s:
+            items.append(f"<li>{escape(s)}</li>")
+    return mark_safe("<ul>" + "".join(items) + "</ul>") if items else ""

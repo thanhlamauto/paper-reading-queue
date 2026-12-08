@@ -62,6 +62,8 @@ def connect_claude(request):
     """Bring your own Claude: make a key for the video agent that runs on the reader's own computer."""
     from django.conf import settings
 
+    from agent.tools import TOOLS
+
     from .models import AgentConnection
 
     conn = AgentConnection.objects.filter(user=request.user).first()
@@ -78,7 +80,7 @@ def connect_claude(request):
         conn = AgentConnection.objects.get(user=request.user)
     return render(request, "videos/connect.html", {
         "conn": conn, "new_key": new_key, "site": request.build_absolute_uri("/").rstrip("/"),
-        "enabled": settings.VIDEO_BACKEND == "skill",
+        "enabled": settings.VIDEO_BACKEND == "skill", "tools": TOOLS,
     })
 
 

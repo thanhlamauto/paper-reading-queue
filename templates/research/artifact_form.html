@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Add to your research · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="rs-narrow">
+  <h1 class="page-title">Add slides or files</h1>
+  <p class="lede">Your teammates in {{ team.name }} can open it from your research page. Upload a file, or paste a link to a deck, a report or a notebook.</p>
+  {% if error %}<div class="notice bad" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="update-form rs-form">{% csrf_token %}
+    <label for="f-title">Title</label>
+    <input id="f-title" name="title" value="{{ form.title|default:'' }}" maxlength="200" placeholder="Week 50 group meeting slides">
+    <div class="rs-row">
+      <div><label for="f-kind">Kind</label>
+        <select id="f-kind" name="kind"><option value="">Guess from the file</option>{% for k, label in kinds %}<option value="{{ k }}"{% if form.kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label for="f-week">Week</label><input id="f-week" name="week" value="{{ form.week|default:'' }}" placeholder="2026-W50" pattern="\d{4}-W\d{2}"></div>
+    </div>
+    <label for="f-file">File</label>
+    <input id="f-file" type="file" name="file" aria-describedby="f-file-help">
+    <p class="small muted" id="f-file-help">Up to {{ max_mb }} MB: {{ extensions|join:", " }}.</p>
+    <label for="f-url">Or a link</label>
+    <input id="f-url" type="url" name="url" value="{{ form.url|default:'' }}" placeholder="https://docs.google.com/presentation/...">
+    {% if runs %}<label for="f-exp">About a run (optional)</label>
+    <select id="f-exp" name="experiment"><option value="">None</option>{% for e in runs %}<option value="{{ e.pk }}"{% if form.experiment == e.pk|stringformat:'s' %} selected{% endif %}>{{ e.name }}</option>{% endfor %}</select>{% endif %}
+    <label for="f-desc">Note (optional)</label>
+    <textarea id="f-desc" name="description" rows="3" placeholder="What it shows, what to look at">{{ form.description|default:'' }}</textarea>
+    <div class="form-actions"><button>Add to my research</button> <a href="{% url 'research:mine' team.slug %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

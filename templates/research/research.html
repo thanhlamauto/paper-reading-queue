@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load expfmt weeklytext %}
+{% block title %}{% if own %}Your research{% else %}{{ name }}'s research{% endif %} · {{ team.name }}{% endblock %}
+{% block content %}
+<div class="feed-layout">
+<div class="feed-col">
+  <header class="rs-head">
+    <span class="rs-avatar" aria-hidden="true">{{ name|slice:":1"|upper }}</span>
+    <div>
+      <h1 class="feed-title">{% if own %}Your research{% else %}{{ name }}'s research{% endif %}</h1>
+      <p class="feed-sub">{% if own %}Your weekly updates, runs, slides, files, videos and meeting notes in {{ team.name }}. Drafts are visible only to you.{% else %}What {{ name }} has shared with {{ team.name }}.{% endif %}</p>
+    </div>
+  </header>
+  {% if own %}
+  <div class="rs-actions">
+    <a class="pill pill-strong" href="{% url 'research:artifact_new' team.slug %}?kind=slides">{% include "_icon.html" with name="plus" %}Add slides or files</a>
+    <a class="pill" href="{% url 'weekly:update' team.slug %}">{% include "_icon.html" with name="week" %}This week's update</a>
+    <a class="pill" href="{% url 'research:meeting_new' team.slug %}">{% include "_icon.html" with name="meeting" %}New meeting notes</a>
+    <a class="pill" href="{% url 'videos:connect' %}">{% include "_icon.html" with name="agent" %}Let your Claude add to this</a>
+  </div>
+  {% endif %}
+
+  <nav class="tabs rs-tabs" aria-label="Kinds of work">
+    {% for key, label in tabs %}<a href="?{% if not own %}m={{ member.pk }}&amp;{% endif %}tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+
+  {% if tab == "all" or tab == "updates" %}
+  <section class="rs-section" aria-labelledby="h-updates">
+    <div class="rs-section-head"><h2 id="h-updates">Weekly updates</h2>{% if tab == "all" and updates|length > 2 %}<a href="?{% if not own %}m={{ member.pk }}&amp;{% endif %}tab=updates">All {{ updates|length }}</a>{% endif %}</div>
+    {% for u in updates %}{% if tab == "updates" or forloop.counter <= 2 %}
+    <article class="rs-card rs-update">
+      <header><h3>{{ u.week }}</h3>{% if u.status == "draft" %}<span class="chip-static">Draft</span>{% endif %}{% if u.source == "agent" %}<span class="chip-static">Drafted by Claude</span>{% endif %}{% if own %}<a class="rs-edit" href="{% url 'weekly:update' team.slug %}?w={{ u.week }}">Edit</a>{% endif %}</header>
+      {% for key, label, text in u.sections %}<div class="rs-sec"><h4>{{ label }}</h4>{{ text|bullets }}</div>{% endfor %}
+      {% if u.experiments.all %}<p class="rs-links">{% for e in u.experiments.all %}<a class="pill" href="{{ e.get_absolute_url }}">{% include "_icon.html" with name="exp" %}{{ e.name }}</a>{% endfor %}</p>{% endif %}
+    </article>
+    {% endif %}{% empty %}
+    <p class="rs-empty">{% if own %}No weekly updates yet. <a href="{% url 'weekly:update' team.slug %}">Write this week's</a>, or ask your Claude to draft it from your runs.{% else %}No published updates yet.{% endif %}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if tab == "all" or tab == "runs" %}
+  <section class="rs-section" aria-labelledby="h-runs">
+    <div class="rs-section-head"><h2 id="h-runs">Experiments</h2>{% if tab == "all" and runs|length > 4 %}<a href="?{% if not own %}m={{ member.pk }}&amp;{% endif %}tab=runs">All {{ runs|length }}</a>{% endif %}</div>
+    {% if runs %}
+    <ul class="rs-runs">
+      {% for e in runs %}{% if tab == "runs" or forloop.counter <= 4 %}
+      <li class="rs-card">
+        <div class="rs-run-top"><a class="rs-run-name" href="{{ e.get_absolute_url }}">{{ e.name }}</a>{% include "experiments/_run_status.html" %}</div>
+        {% if e.metrics %}<dl class="rs-metrics">{% for k, v in e.metrics.items|slice:":4" %}<div><dt>{{ k }}</dt><dd>{{ v|num }}</dd></div>{% endfor %}</dl>{% endif %}
+        <p class="rs-meta">{% if e.idea %}{{ e.idea.title|truncatechars:48 }} · {% endif %}updated {{ e.updated_at|timesince }} ago{% with n=e.files.all|length %}{% if n %} · {{ n }} file{{ n|pluralize }}{% endif %}{% endwith %}</p>
+      </li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% else %}<p class="rs-empty">{% if own %}No runs yet. Ask your Claude: "Report the run in runs/exp7 to the team." It shows you a preview first.{% else %}No runs yet.{% endif %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if tab == "all" or tab == "slides" or tab == "artifacts" %}
+  <section class="rs-section" aria-labelledby="h-art">
+    {% if tab == "slides" %}{% with items=slides %}{% include "research/_artifacts.html" with heading="Slides" %}{% endwith %}
+    {% else %}{% with items=artifacts %}{% include "research/_artifacts.html" with heading="Slides and files" %}{% endwith %}{% endif %}
+  </section>
+  {% endif %}
+
+  {% if tab == "all" or tab == "videos" %}
+  <section class="rs-section" aria-labelledby="h-videos">
+    <div class="rs-section-head"><h2 id="h-videos">Overview videos</h2></div>
+    {% if videos %}
+    <ul class="rs-grid">
+      {% for v in videos %}{% if tab == "videos" or forloop.counter <= 4 %}
+      <li class="rs-card rs-video">
+        <video controls preload="none" src="{{ v.mp4.url }}"{% if v.paper.thumbnail %} poster="{{ v.paper.thumbnail.url }}"{% endif %}></video>
+        <a href="{% url 'cards:card' v.paper.arxiv_id %}">{{ v.paper.title|truncatechars:80 }}</a>
+        <p class="rs-meta">{{ v.duration_s|floatformat:0 }} s · {{ v.created_at|date:"j M" }}</p>
+      </li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% else %}<p class="rs-empty">{% if own %}No videos yet. Open a paper and ask for an overview video; your Claude makes it on your computer.{% else %}No videos yet.{% endif %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if tab == "all" or tab == "meetings" %}
+  <section class="rs-section" aria-labelledby="h-meet">
+    <div class="rs-section-head"><h2 id="h-meet">Meeting notes</h2><a href="{% url 'research:meetings' team.slug %}">All team meetings</a></div>
+    {% if meetings %}
+    <ul class="rs-list">
+      {% for n in meetings %}{% if tab == "meetings" or forloop.counter <= 4 %}
+      <li><a href="{{ n.get_absolute_url }}"><span class="rs-date">{{ n.held_on|date:"j M" }}</span><span class="rs-title">{{ n.title }}</span>{% if n.status == "draft" %}<span class="chip-static">Draft</span>{% endif %}</a></li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% else %}<p class="rs-empty">No meeting notes {% if own %}with you {% endif %}yet.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<aside class="rail" aria-label="Summary">
+  <section class="rcard">
+    <h2>{% if own %}Your work so far{% else %}{{ name }} so far{% endif %}</h2>
+    <dl class="rstats rs-stats">
+      <div><dt>Updates</dt><dd>{{ counts.updates }}</dd></div>
+      <div><dt>Runs</dt><dd>{{ counts.runs }}</dd></div>
+      <div><dt>Files</dt><dd>{{ counts.artifacts }}</dd></div>
+      <div><dt>Videos</dt><dd>{{ counts.videos }}</dd></div>
+      <div><dt>Meetings</dt><dd>{{ counts.meetings }}</dd></div>
+    </dl>
+  </section>
+  <section class="rcard">
+    <h2>Teammates' research</h2>
+    <ul class="rpeople">
+      {% for u, uname in teammates %}<li><span class="avatar" aria-hidden="true">{{ uname|slice:":1"|upper }}</span><a class="who" href="?m={{ u.pk }}"{% if u == member %} aria-current="page"{% endif %}>{{ uname }}{% if u == user %}<small>You</small>{% endif %}</a></li>{% endfor %}
+    </ul>
+  </section>
+  {% if own %}
+  <section class="rcard">
+    <h2>Your Claude can fill this in</h2>
+    <p>Connect it once and ask: "Upload my slides for this week", "Draft my weekly update from my runs", or "Write up today's meeting from my notes". It saves drafts for you to check.</p>
+    <a class="rcard-cta" href="{% url 'videos:connect' %}">Connect your Claude</a>
+  </section>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

@@ -2,9 +2,7 @@
 {% block title %}Connect your Claude · Weekly Research Discussion{% endblock %}
 {% block content %}
 <h1 class="page-title">Connect your Claude</h1>
-<p class="lede">Your own Claude, on your own computer, can report your experiment runs to the team and make overview videos of papers. Both use the key below.</p>
-<p class="lede">Videos: Weekly Research Discussion makes overview videos with your own Claude. A small agent runs on your computer, signed in to your Claude Code, and uses the explainer-video skill to turn each paper you pick into a narrated video. Nothing runs on your Claude plan unless you ask for a video.</p>
-{% if not enabled %}<div class="notice">This site makes videos itself right now, so you don't need to connect anything.</div>{% endif %}
+<p class="lede">Your own Claude (or any agent) can use this site the way you do: read the week, papers and runs, draft your weekly update and meeting notes, add your slides, and report experiments. It acts as you, sees only your teams, and saves drafts for you to publish.</p>
 
 <section class="panel">
   <h2>Status</h2>
@@ -22,8 +20,39 @@
   </form>
 </section>
 
-<section class="panel prose">
-  <h2>Set up, once</h2>
+<section class="panel" id="agent">
+  <h2>Add the site to your Claude</h2>
+  <ol class="agent-steps">
+    <li>
+      <h3>Claude Code</h3>
+      <p>Run this once in a terminal{% if not new_key %}, with your key in place of &lt;your key&gt;{% endif %}:</p>
+      <div class="copy"><pre id="cmd-cc">claude mcp add --transport http weekly-research {{ site }}/mcp --header "Authorization: Bearer {% if new_key %}{{ new_key }}{% else %}&lt;your key&gt;{% endif %}"</pre><button type="button" class="quiet" data-copy="cmd-cc">Copy</button></div>
+      <p class="small muted">Then ask, for example: "What did my team post this week?", "Draft my weekly update from my runs", "Upload slides/week50.pdf to my research", "Write up today's meeting from notes.txt".</p>
+    </li>
+    <li>
+      <h3>Other MCP clients</h3>
+      <p>Server URL <code>{{ site }}/mcp</code> (Streamable HTTP), with the header <code>Authorization: Bearer &lt;your key&gt;</code>.</p>
+    </li>
+    <li>
+      <h3>Any other agent or script</h3>
+      <p>The same tools over plain HTTP: <code>POST {{ site }}/api/v1/tools/&lt;name&gt;</code> with a JSON body and the same header. Descriptions for agents: <a href="{% url 'agent:openapi' %}">OpenAPI</a> and <a href="{% url 'agent:llms' %}">llms.txt</a>.</p>
+    </li>
+  </ol>
+  <details class="tool-list"><summary>What your Claude can do ({{ tools|length }} tools)</summary>
+    <ul>{% for t in tools %}<li><code>{{ t.name }}</code>{% if t.writes %} <span class="chip-static">writes</span>{% endif %}: {{ t.description }}</li>{% endfor %}</ul>
+  </details>
+</section>
+<script>
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+  navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(() => { b.textContent = "Copied"; });
+}));
+</script>
+
+
+<section class="panel prose" id="videos">
+  <h2>Overview videos (optional)</h2>
+  {% if not enabled %}<div class="notice">This site makes videos itself right now, so you don't need to set this up.</div>{% endif %}
+  <p>Weekly Research Discussion makes overview videos with your own Claude. A small agent runs on your computer, signed in to your Claude Code, and uses the explainer-video skill to turn each paper you pick into a narrated video. Nothing runs on your Claude plan unless you ask for a video.</p>
   <ol class="setup">
     <li>Install <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> and sign in with your Claude account. Also install ffmpeg, uv and Node 18+ (on a Mac: <code>brew install ffmpeg uv node</code>).</li>
     <li>Install the skill: <code>git clone https://github.com/manoletre/explainer-video ~/.claude/skills/explainer-video</code>, then follow its README's setup step.</li>
@@ -34,7 +63,7 @@
 </section>
 
 <section class="panel prose" id="experiments">
-  <h2>Report experiments</h2>
+  <h2>Report experiments from a script (optional)</h2>
   <p>Your Claude reads a run folder you point it at, writes a short summary with the key numbers and curves, shows you a preview, and uploads only after you say yes. It never starts or changes a run.</p>
   <ol class="setup">
     <li>Make a key above.</li>
@@ -43,15 +72,6 @@
     <li>In Claude Code, ask: "Report the run in runs/exp7 to the team."</li>
   </ol>
 </section>
-<section class="panel prose" id="experiments">
-  <h2>Report experiments</h2>
-  <p>Your Claude reads a run folder you point it at, writes a short summary with the key numbers and curves, shows you a preview, and uploads only after you say yes. It never starts or changes a run.</p>
-  <ol class="setup">
-    <li>Make a key above.</li>
-    <li>Download the uploader, <a href="{% url 'api:wrd_push' %}">wrd_push.py</a>, and the skill, <a href="{% url 'api:skill' %}">SKILL.md</a>. Put the skill at <code>~/.claude/skills/experiment-report/SKILL.md</code>.</li>
-    <li>In your shell profile: <code>export WRD_URL={{ site }}</code> and <code>export WRD_KEY=&lt;your key&gt;</code>. Check with <code>python3 wrd_push.py teams</code>.</li>
-    <li>In Claude Code, ask: "Report the run in runs/exp7 to the team."</li>
-  </ol>
-</section>
+
 
 {% endblock %}

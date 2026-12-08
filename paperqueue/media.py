@@ -36,16 +36,22 @@ def _chunks(f, start, length):
 # Paper PDFs, thumbnails and overview videos are public, as the papers are. Experiment files belong to one
 # team. Anything else under media/ is not served.
 PUBLIC = ("pdfs/", "thumbs/", "videos/")
-TEAM_ONLY = "experiments/"
+TEAM_ONLY = ("experiments/", "artifacts/")
 
 
 def _allowed(request, path: str) -> bool:
     if path.startswith(PUBLIC):
         return True
-    if path.startswith(TEAM_ONLY) and request.user.is_authenticated:
+    if not request.user.is_authenticated:
+        return False
+    if path.startswith("experiments/"):
         from experiments.models import ExperimentFile
 
         return ExperimentFile.objects.filter(file=path, experiment__team__memberships__user=request.user).exists()
+    if path.startswith("artifacts/"):
+        from research.models import Artifact
+
+        return Artifact.objects.filter(file=path, team__memberships__user=request.user).exists()
     return False
 
 

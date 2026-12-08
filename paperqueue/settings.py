@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     "videos",
     "feed",
     "ops",
+    "research",
+    "agent",
 ]
 
 MIDDLEWARE = [
