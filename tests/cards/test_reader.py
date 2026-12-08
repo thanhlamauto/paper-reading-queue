@@ -126,7 +126,7 @@ def test_explore_lists_ready_papers_with_thumbnail(client, lam, ready_paper):
     html = client.get(reverse("explore")).content.decode()
     assert ready_paper.title in html
     assert "thumbs/" in html
-    assert "Add to queue" in html
+    assert "Save to read later" in html
 
 
 def test_explore_empty_state(client):

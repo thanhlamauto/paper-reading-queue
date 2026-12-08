@@ -36,7 +36,16 @@ def daily(request, slug):
     for it in items:
         it.voted = it.pk in mine
     i = days.index(day) if day in days else -1
+    from django.db.models import Count as _Count
+
+    from ideas.models import Comment
+    from teams.rail import team_rail
+
+    talk = dict(Comment.objects.filter(team=team, paper__in=[it.paper for it in items]).values_list("paper_id").annotate(n=_Count("id")))
+    for it in items:
+        it.paper.n_comments = talk.get(it.paper_id, 0)
     return render(request, "daily/list.html", {
+        "rail": team_rail(team, request.user),
         "items": items, "day": day, "older": days[i + 1] if 0 <= i < len(days) - 1 else None,
         "newer": days[i - 1] if i > 0 else None, "topics": team.topics,
     })

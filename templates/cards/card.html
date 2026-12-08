@@ -84,6 +84,7 @@
     });
   }
   tabs.forEach(t => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))));
+  if (location.hash === '#discuss' && document.getElementById('pane-discuss')) show('pane-discuss');
   // A page citation opens the PDF beside the text at that page.
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a.cite');

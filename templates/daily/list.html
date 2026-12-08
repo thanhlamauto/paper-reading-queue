@@ -1,33 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Daily papers · {{ team.name }}{% endblock %}
+{% block main_class %} class="feed-page"{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1 class="page-title">Daily papers</h1>
-    <p class="lede">{% if day %}{{ day|date:"l, F j" }}. {% endif %}New on arXiv for {% if topics %}{{ topics|join:", " }}{% else %}your team{% endif %}, and what is trending.</p>
-  </div>
-  <nav class="week-nav" aria-label="Days">
-    {% if older %}<a class="button quiet" href="?d={{ older|date:'Y-m-d' }}">Earlier</a>{% endif %}
-    {% if newer %}<a class="button quiet" href="?d={{ newer|date:'Y-m-d' }}">Later</a>{% endif %}
-  </nav>
-</div>
-{% if not topics %}<div class="notice">Add research topics on the <a href="{% url 'teams:detail' team.slug %}">team page</a> so the feed can pick papers for you. Until then it shows only trending papers.</div>{% endif %}
-{% if items %}
-<ol class="daily-list">
-  {% for item in items %}
-  <li>
-    {% with votes=item.votes voted=item.voted %}{% include "daily/_vote.html" %}{% endwith %}
-    <div class="d-main">
-      <a class="title" href="{% url 'daily:open' team.slug item.paper.arxiv_id %}">{{ item.paper.title }}</a>
-      <p class="authors">{{ item.paper.authors|slice:":4"|join:", " }}{% if item.paper.authors|length > 4 %}, and {{ item.paper.authors|length|add:"-4" }} more{% endif %}</p>
-      <p class="abs">{{ item.paper.abstract|truncatewords:55 }}</p>
-      <p class="why">{% for r in item.reasons %}<span class="reason">{{ r }}</span>{% endfor %}
-        <a class="small" href="https://arxiv.org/abs/{{ item.paper.arxiv_id }}" rel="noopener" target="_blank">arXiv {{ item.paper.arxiv_id }}</a></p>
+<div class="feed-layout">
+  <div class="feed-col">
+    <div class="feed-head">
+      <h1 class="feed-title">Daily papers</h1>
+      <p class="feed-sub">{% if day %}{{ day|date:"l, F j" }}. {% endif %}New on arXiv for your topics, and what researchers are reading.</p>
     </div>
-  </li>
-  {% endfor %}
-</ol>
-{% else %}
-<div class="empty"><strong>No papers yet.</strong>The feed fills every morning at 7:30 (Vietnam time) from arXiv and trending lists.</div>
-{% endif %}
+    <nav class="chips" aria-label="Days">
+      {% if older %}<a href="?d={{ older|date:'Y-m-d' }}">Earlier</a>{% endif %}
+      {% for t in topics %}<span class="chip-static">{{ t }}</span>{% endfor %}
+      {% if newer %}<a href="?d={{ newer|date:'Y-m-d' }}">Later</a>{% endif %}
+      <a class="chip-edit" href="{% url 'teams:detail' team.slug %}">Edit topics</a>
+    </nav>
+    {% if not topics %}<div class="notice">Add research topics on the <a href="{% url 'teams:detail' team.slug %}">team page</a> so the feed can pick papers for you. Until then it shows only trending papers.</div>{% endif %}
+    {% for item in items %}{% with p=item.paper %}{% include "papers/_feed_card.html" %}{% endwith %}
+    {% empty %}
+    <div class="empty"><strong>No papers yet.</strong>The feed fills every morning at 7:30 (Vietnam time) from arXiv and trending lists.</div>
+    {% endfor %}
+  </div>
+  {% include "_rail.html" %}
+</div>
 {% endblock %}

@@ -1,0 +1,31 @@
+{# Right column on feed pages. Needs rail (teams.rail.team_rail) and team. #}
+<aside class="rail" aria-label="Your team">
+  {% if rail %}
+  <section class="rcard">
+    <h2>{{ team.name }} this week</h2>
+    <dl class="rstats">
+      <div><dt>Updates</dt><dd>{{ rail.n_updates }}<small>/{{ rail.members|length }}</small></dd></div>
+      <div><dt>Runs</dt><dd>{{ rail.n_runs }}</dd></div>
+      <div><dt>Ideas testing</dt><dd>{{ rail.ideas.testing }}</dd></div>
+    </dl>
+    <a class="rcard-cta" href="{% url 'weekly:update' team.slug %}">{% if rail.mine_published %}Edit your update{% else %}Write your update{% endif %}</a>
+  </section>
+  {% if rail.hot %}
+  <section class="rcard">
+    <h2>Upvoted by the team</h2>
+    <ol class="rhot">{% for it in rail.hot %}<li><a href="{% url 'cards:card' it.paper.arxiv_id %}">{{ it.paper.title }}</a><span class="votes">{% include "_icon.html" with name="up" %}{{ it.votes }}</span></li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+  <section class="rcard">
+    <h2>Teammates</h2>
+    <ul class="rpeople">
+      {% for u, done in rail.members %}<li><span class="avatar" aria-hidden="true">{{ u.first_name|default:u.email|slice:":1"|upper }}</span><span class="who">{{ u.get_full_name|default:u.email }}<small>{% if done %}Update published{% else %}No update yet{% endif %}</small></span>{% if done %}<span class="dot ok" aria-hidden="true"></span>{% endif %}</li>{% endfor %}
+    </ul>
+    <a class="rcard-link" href="{% url 'weekly:week' team.slug %}">Open this week</a>
+  </section>
+  {% elif user.is_authenticated %}
+  <section class="rcard"><h2>Start a team</h2><p>Share ideas, weekly updates and experiment results with your lab.</p><a class="rcard-cta" href="{% url 'teams:new' %}">Create a team</a></section>
+  {% else %}
+  <section class="rcard"><h2>Read with your lab</h2><p>Sign up to discuss papers, track ideas and post weekly experiment updates with your team.</p><a class="rcard-cta" href="{% url 'account_signup' %}">Create an account</a></section>
+  {% endif %}
+</aside>

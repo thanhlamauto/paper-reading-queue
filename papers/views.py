@@ -71,8 +71,27 @@ def import_paper(request):
 
 def explore(request):
     """Papers that already have a card, newest first, with a picture of their main figure."""
-    papers = Paper.objects.filter(card_status="ready").order_by("-created_at")[:60]
-    queued = set()
+    from teams.rail import team_rail
+    from teams.service import current_team
+
+    papers = Paper.objects.filter(card_status="ready").order_by("-created_at")
+    topic = request.GET.get("topic", "").strip()
+    team = current_team(request)
+    if topic:
+        papers = papers.filter(title__icontains=topic) | papers.filter(abstract__icontains=topic)
+    papers = list(papers[:60])
+    queued, talk = set(), {}
     if request.user.is_authenticated:
         queued = set(QueueItem.objects.filter(user=request.user).values_list("paper__arxiv_id", flat=True))
-    return render(request, "papers/explore.html", {"papers": papers, "queued": queued})
+    if team:
+        from django.db.models import Count
+
+        from ideas.models import Comment
+
+        talk = dict(Comment.objects.filter(team=team, paper__in=papers).values_list("paper_id").annotate(n=Count("id")))
+    for p in papers:
+        p.n_comments = talk.get(p.pk, 0)
+    return render(request, "papers/explore.html", {
+        "papers": papers, "queued": queued, "topic": topic, "topics": (team.topics if team else []) or [],
+        "rail": team_rail(team, request.user) if request.user.is_authenticated else None,
+    })

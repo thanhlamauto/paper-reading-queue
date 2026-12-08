@@ -104,7 +104,7 @@ def test_compare_two_runs(client, team, key):
          curves={"loss": [[0, 1], [1, 0.7]]})
     ids = list(Experiment.objects.values_list("pk", flat=True))
     page = client.get(reverse("experiments:compare", args=[team.slug]), {"run": ids}).content.decode()
-    assert "Dense" in page and "1 other setting match" in page and page.count("<path") == 2
+    assert "Dense" in page and "1 other setting match" in page and page.count('fill="none" stroke="#') == 2
 
 
 def test_compare_table_lists_only_differing_config():

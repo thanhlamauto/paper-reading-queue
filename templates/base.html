@@ -6,15 +6,16 @@
   <title>{% block title %}Weekly Research Discussion{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/shell.css' %}">
+  <link rel="stylesheet" href="{% static 'css/feed.css' %}">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <div class="shell">
   <aside class="sidebar" aria-label="Site">
-    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span><span>Weekly Research<br>Discussion</span></a>
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Weekly Research<br><small>Discussion</small></span></a>
 
     {% if user.is_authenticated %}
       {% if team %}
@@ -37,24 +38,24 @@
       {% if user.is_authenticated and team %}
       <p class="side-group">{{ team.name }}</p>
       {% url 'weekly:week' team.slug as week_url %}{% url 'ideas:list' team.slug as ideas_url %}{% url 'experiments:list' team.slug as exp_url %}{% url 'daily:list' team.slug as daily_url %}
-      <a href="{{ week_url }}"{% if p == week_url %} aria-current="page"{% endif %}><span class="ico i-week" aria-hidden="true"></span>This week</a>
-      <a href="{{ daily_url }}"{% if daily_url in p %} aria-current="page"{% endif %}><span class="ico i-daily" aria-hidden="true"></span>Daily papers</a>
-      <a href="{{ ideas_url }}"{% if ideas_url in p %} aria-current="page"{% endif %}><span class="ico i-idea" aria-hidden="true"></span>Ideas</a>
-      <a href="{{ exp_url }}"{% if exp_url in p %} aria-current="page"{% endif %}><span class="ico i-exp" aria-hidden="true"></span>Experiments</a>
-      <a href="{% url 'teams:detail' team.slug %}"{% if p == team.get_absolute_url %} aria-current="page"{% endif %}><span class="ico i-team" aria-hidden="true"></span>Team</a>
+      <a href="{{ week_url }}"{% if p == week_url %} aria-current="page"{% endif %}>{% include "_icon.html" with name="week" %}This week</a>
+      <a href="{{ daily_url }}"{% if daily_url in p %} aria-current="page"{% endif %}>{% include "_icon.html" with name="daily" %}Daily papers</a>
+      <a href="{{ ideas_url }}"{% if ideas_url in p %} aria-current="page"{% endif %}>{% include "_icon.html" with name="idea" %}Ideas</a>
+      <a href="{{ exp_url }}"{% if exp_url in p %} aria-current="page"{% endif %}>{% include "_icon.html" with name="exp" %}Experiments</a>
+      <a href="{% url 'teams:detail' team.slug %}"{% if p == team.get_absolute_url %} aria-current="page"{% endif %}>{% include "_icon.html" with name="team" %}Team</a>
       {% endif %}
       <p class="side-group">Papers</p>
-      <a href="{% url 'explore' %}"{% if p == '/explore/' %} aria-current="page"{% endif %}><span class="ico i-explore" aria-hidden="true"></span>Explore</a>
-      <a href="{% url 'papers:search' %}"{% if p == '/search/' %} aria-current="page"{% endif %}><span class="ico i-search" aria-hidden="true"></span>Search</a>
+      <a href="{% url 'explore' %}"{% if p == '/explore/' %} aria-current="page"{% endif %}>{% include "_icon.html" with name="explore" %}Explore</a>
+      <a href="{% url 'papers:search' %}"{% if p == '/search/' %} aria-current="page"{% endif %}>{% include "_icon.html" with name="search" %}Search</a>
       {% if user.is_authenticated %}
-      <a href="{% url 'reading:list' %}"{% if p == '/queue/' %} aria-current="page"{% endif %}><span class="ico i-saved" aria-hidden="true"></span>Saved</a>
+      <a href="{% url 'reading:list' %}"{% if p == '/queue/' %} aria-current="page"{% endif %}>{% include "_icon.html" with name="saved" %}Saved</a>
       {% endif %}
     </nav>
     {% endwith %}
 
     <div class="side-foot">
       {% if user.is_authenticated %}
-        <a href="{% url 'videos:connect' %}">Connect your Claude</a>
+        <a class="side-link" href="{% url 'videos:connect' %}">{% include "_icon.html" with name="plug" %}Connect your Claude</a>
         <a href="{% url 'accounts:profile' %}">{{ user.email|default:user.username }}</a>
         <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
       {% else %}
