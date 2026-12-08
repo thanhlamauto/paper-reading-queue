@@ -46,6 +46,7 @@ jobs:
       - name: Migrations match the models
         run: uv run python manage.py makemigrations --check --dry-run
       - name: Deploy checks
-        run: uv run python manage.py check --deploy --fail-level WARNING
+        # A throwaway key as long and random as a real one, so the check judges the settings, not the CI key.
+        run: SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')" uv run python manage.py check --deploy --fail-level WARNING
       - name: Tests
         run: uv run pytest -q -m "not slow"
