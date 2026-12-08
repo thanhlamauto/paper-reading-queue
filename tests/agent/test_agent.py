@@ -122,3 +122,36 @@ def test_connect_page_shows_the_mcp_command_with_a_new_key(client, lab):
     client.force_login(lam)
     html = client.post("/videos/connect/", {"action": "new"}).content.decode()
     assert "claude mcp add --transport http weekly-research" in html and "Bearer lw_" in html
+
+
+def test_every_read_tool_answers_with_real_data(client, lab):
+    from daily.models import DailyItem
+    from experiments.models import Experiment
+    from ideas.models import Idea
+    from papers.models import Paper
+
+    team, lam, _ = lab
+    paper = Paper.objects.create(arxiv_id="2612.10628", title="StudentProbe", pdf_url="https://arxiv.org/pdf/2612.10628",
+                                 summary={"headline": "h", "summary": [{"text": "s", "source_page": 1}]})
+    DailyItem.objects.create(team=team, paper=paper, feed_date="2026-12-08", reasons=["Matches topic"])
+    idea = Idea.objects.create(team=team, author=lam, title="Cache on students", hypothesis="h")
+    exp = Experiment.objects.create(team=team, uploaded_by=lam, run_key="r7", name="exp7", metrics={"fvd": 212.4},
+                                    curves={"fvd": [[0, 300], [100, 212]]}, idea=idea)
+    WeeklyUpdate.objects.create(team=team, author=lam, week="2026-W50", done="x", status="published")
+    note = MeetingNote.objects.create(team=team, author=lam, title="m", notes="x", status="published")
+    calls = {
+        "whoami": {}, "get_week": {"team": team.slug, "week": "2026-W50"}, "get_daily_papers": {"team": team.slug},
+        "get_paper": {"arxiv_id": "2612.10628"}, "search_site_papers": {"query": "Student"},
+        "list_ideas": {"team": team.slug}, "list_experiments": {"team": team.slug, "member": "Lâm"},
+        "get_experiment": {"id": exp.pk}, "get_research": {"team": team.slug, "member": "bao@example.com"},
+        "list_meetings": {"team": team.slug}, "get_meeting": {"id": note.pk},
+        "comment": {"team": team.slug, "body": "Nice run", "experiment_id": exp.pk},
+    }
+    from agent.tools import TOOLS
+
+    reads = {t.name for t in TOOLS if not t.writes}
+    assert reads <= set(calls), reads - set(calls)
+    for name, args in calls.items():
+        out = call(client, name, args)
+        assert not out["isError"], (name, out["content"][0]["text"])
+        json.dumps(out["structuredContent"])

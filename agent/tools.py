@@ -158,7 +158,7 @@ def get_week(ctx, team, week=None, **_):
     members = [m.user for m in t.memberships.select_related("user")]
     posted = {u.author_id for u in updates if u.status == "published"}
     return {
-        "team": t.slug, "week": str(w), "label": w.label,
+        "team": t.slug, "week": str(w), "label": w.label(),
         "updates": [_update(u) for u in updates],
         "still_to_post": [_name(m) for m in members if m.pk not in posted],
         "runs": [_exp(ctx, e) for e in runs],

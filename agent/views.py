@@ -84,7 +84,7 @@ def tool_endpoint(request, name):
         out = tools.call(name, args, user, _base(request))
     except tools.ToolError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
-    return JsonResponse(out, json_dumps_params={"ensure_ascii": False})
+    return HttpResponse(json.dumps(out, ensure_ascii=False, default=str), content_type="application/json")
 
 
 @require_GET

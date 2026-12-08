@@ -97,8 +97,9 @@ def handle(message, user, base_url: str, header_version: str = "") -> dict | Non
                 raise
             return _result(rid, {"content": [{"type": "text", "text": "The site hit an error. Try again later."}],
                                  "isError": True}, modern)
-        return _result(rid, {"content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False, default=str)}],
-                             "structuredContent": out, "isError": False}, modern)
+        text = json.dumps(out, ensure_ascii=False, default=str)
+        return _result(rid, {"content": [{"type": "text", "text": text}], "structuredContent": json.loads(text),
+                             "isError": False}, modern)
     if method in ("resources/list", "prompts/list"):
         return _result(rid, {method.split("/")[0]: []}, modern)
     return _error(rid, METHOD_NOT_FOUND, f"Unknown method: {method}")
