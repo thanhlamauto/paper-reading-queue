@@ -121,7 +121,18 @@ def test_connect_page_shows_the_mcp_command_with_a_new_key(client, lab):
     _, lam, _ = lab
     client.force_login(lam)
     html = client.post("/videos/connect/", {"action": "new"}).content.decode()
-    assert "claude mcp add --transport http weekly-research" in html and "Bearer lw_" in html
+    assert "claude mcp add --transport http --scope user weekly-research" in html and "Bearer lw_" in html
+    assert "Copy prompt" in html and "/mcp/k/lw_" in html  # Claude Code prompt and Claude app connector URL
+    import re
+
+    key = re.search(r"lw_[A-Za-z0-9_-]+", html).group(0)
+    client.logout()
+    # Claude apps' custom connectors send no header: the key in the URL path signs in the same way
+    r = client.post(f"/mcp/k/{key}", json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                 "params": {"name": "whoami", "arguments": {}}}),
+                    content_type="application/json")
+    assert r.status_code == 200 and "video-lab" in r.content.decode() and '"isError": false' in r.content.decode()
+    assert client.post("/mcp/k/lw_wrong", "{}", content_type="application/json").status_code == 401
 
 
 def test_every_read_tool_answers_with_real_data(client, lab):

@@ -2,55 +2,52 @@
 {% block title %}Connect your Claude · Weekly Research Discussion{% endblock %}
 {% block content %}
 <h1 class="page-title">Connect your Claude</h1>
-<p class="lede">Your own Claude (or any agent) can use this site the way you do: read the week, papers and runs, draft your weekly update and meeting notes, add your slides, and report experiments. It acts as you, sees only your teams, and saves drafts for you to publish.</p>
+<p class="lede">One step: copy the prompt below into Claude and it connects itself. Then it can read papers and your team's week, and draft updates and notes as you.</p>
 
-<section class="panel">
-  <h2>Status</h2>
-  {% if conn %}
-    {% if conn.online %}<p><span class="chip ready">Connected</span> Your agent checked in {{ conn.last_seen_at|timesince }} ago.</p>
-    {% elif conn.last_seen_at %}<p><span class="chip">Not running</span> Last seen {{ conn.last_seen_at|timesince }} ago. Start the agent again (step 4).</p>
-    {% else %}<p><span class="chip pending">Key made</span> Waiting for your agent to check in for the first time.</p>{% endif %}
-  {% else %}<p><span class="chip">Not connected</span></p>{% endif %}
+<section class="panel connect-one">
+  <p class="connect-status">
+  {% if conn and conn.online %}<span class="chip ready">Connected</span> Your Claude used the site {{ conn.last_seen_at|timesince }} ago.
+  {% elif conn and conn.last_seen_at %}<span class="chip">Connected before</span> Last used {{ conn.last_seen_at|timesince }} ago.
+  {% elif conn %}<span class="chip pending">Waiting</span> Paste the prompt into Claude to finish.
+  {% else %}<span class="chip">Not connected</span>{% endif %}
+  </p>
+
   {% if new_key %}
-    <div class="notice"><p><strong>Your key, shown only once:</strong></p><p><code>{{ new_key }}</code></p><p class="small">Copy it now. If you lose it, make a new one; the old one stops working.</p></div>
+  <div class="setup-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="tab-code">Claude Code</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="tab-app">Claude app (claude.ai, Desktop)</button>
+  </div>
+  <div id="tab-code">
+    <p>Paste this into Claude Code:</p>
+    <div class="copy"><pre id="prompt-code">Connect to my lab's site, Weekly Research Discussion, as an MCP server, then check it works:
+1. Run: claude mcp add --transport http --scope user weekly-research {{ site }}/mcp --header "Authorization: Bearer {{ new_key }}"
+2. Tell me to restart Claude Code if the tools don't show yet; otherwise use the weekly-research whoami tool and tell me which teams I'm in and what's on this week.</pre><button type="button" data-copy="prompt-code">Copy prompt</button></div>
+  </div>
+  <div id="tab-app" hidden>
+    <p>In Claude, open <strong>Settings, Connectors, Add custom connector</strong>, name it Weekly Research and paste this URL:</p>
+    <div class="copy"><pre id="url-app">{{ site }}/mcp/k/{{ new_key }}</pre><button type="button" data-copy="url-app">Copy URL</button></div>
+    <p>Then ask in a new chat: <em>"Using Weekly Research, who am I and what is my team doing this week?"</em></p>
+  </div>
+  <p class="small muted">The key <code>{{ new_key }}</code> is inside the prompt and URL and is shown only now. Treat it like a password: anyone with it acts as you on this site.</p>
   {% endif %}
-  <form method="post" style="display:flex;gap:10px;flex-wrap:wrap">{% csrf_token %}
-    <button name="action" value="new">{% if conn %}Make a new key{% else %}Make a key{% endif %}</button>
+
+  <form method="post" class="connect-actions">{% csrf_token %}
+    <button name="action" value="new">{% if new_key %}Make another{% elif conn %}Get a new setup prompt{% else %}Get my setup prompt{% endif %}</button>
     {% if conn %}<button class="quiet" name="action" value="disconnect">Disconnect</button>{% endif %}
+    {% if conn and not new_key %}<span class="small muted">A new prompt makes a new key; the old one stops working.</span>{% endif %}
   </form>
 </section>
 
-<section class="panel" id="agent">
-  <h2>Add the site to your Claude</h2>
-  <ol class="agent-steps">
-    <li>
-      <h3>Claude Code</h3>
-      <p>Run this once in a terminal{% if not new_key %}, with your key in place of &lt;your key&gt;{% endif %}:</p>
-      <div class="copy"><pre id="cmd-cc">claude mcp add --transport http weekly-research {{ site }}/mcp --header "Authorization: Bearer {% if new_key %}{{ new_key }}{% else %}&lt;your key&gt;{% endif %}"</pre><button type="button" class="quiet" data-copy="cmd-cc">Copy</button></div>
-      <p class="small muted">Then ask, for example: "What did my team post this week?", "Draft my weekly update from my runs", "Upload slides/week50.pdf to my research", "Write up today's meeting from notes.txt".</p>
-    </li>
-    <li>
-      <h3>Other MCP clients</h3>
-      <p>Server URL <code>{{ site }}/mcp</code> (Streamable HTTP), with the header <code>Authorization: Bearer &lt;your key&gt;</code>.</p>
-    </li>
-    <li>
-      <h3>Any other agent or script</h3>
-      <p>The same tools over plain HTTP: <code>POST {{ site }}/api/v1/tools/&lt;name&gt;</code> with a JSON body and the same header. Descriptions for agents: <a href="{% url 'agent:openapi' %}">OpenAPI</a> and <a href="{% url 'agent:llms' %}">llms.txt</a>.</p>
-    </li>
-  </ol>
-  <details class="tool-list"><summary>What your Claude can do ({{ tools|length }} tools)</summary>
-    <ul>{% for t in tools %}<li><code>{{ t.name }}</code>{% if t.writes %} <span class="chip-static">writes</span>{% endif %}: {{ t.description }}</li>{% endfor %}</ul>
-  </details>
-</section>
-<script>
-document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
-  navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(() => { b.textContent = "Copied"; });
-}));
-</script>
-
-
-<section class="panel prose" id="videos">
-  <h2>Overview videos (optional)</h2>
+<details class="panel prose more">
+  <summary>Other agents and scripts</summary>
+  <p>Any MCP client: server <code>{{ site }}/mcp</code> (Streamable HTTP) with the header <code>Authorization: Bearer &lt;your key&gt;</code>. The same tools over plain HTTP: <code>POST {{ site }}/api/v1/tools/&lt;name&gt;</code>. For agents: <a href="{% url 'agent:openapi' %}">OpenAPI</a>, <a href="{% url 'agent:llms' %}">llms.txt</a>.</p>
+</details>
+<details class="panel prose more tool-list">
+  <summary>What your Claude can do ({{ tools|length }} tools)</summary>
+  <ul>{% for t in tools %}<li><code>{{ t.name }}</code>{% if t.writes %} <span class="chip-static">writes</span>{% endif %}: {{ t.description }}</li>{% endfor %}</ul>
+</details>
+<details class="panel prose more" id="videos">
+  <summary>Make overview videos with your Claude</summary>
   {% if not enabled %}<div class="notice">This site makes videos itself right now, so you don't need to set this up.</div>{% endif %}
   <p>Weekly Research Discussion makes overview videos with your own Claude. A small agent runs on your computer, signed in to your Claude Code, and uses the explainer-video skill to turn each paper you pick into a narrated video. Nothing runs on your Claude plan unless you ask for a video.</p>
   <ol class="setup">
@@ -60,10 +57,10 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
     <li>Start it, with your key:<br><code>LAYERWISE_URL={{ site }} VIDEO_AGENT_TOKEN=&lt;your key&gt; python3 video_agent.py</code></li>
   </ol>
   <p class="small muted">The agent only asks this site for the videos you requested, works in its own folder (~/layerwise-video-jobs), and uploads the finished MP4. Stop it with Ctrl+C at any time.</p>
-</section>
+</details>
 
-<section class="panel prose" id="experiments">
-  <h2>Report experiments from a script (optional)</h2>
+<details class="panel prose more" id="experiments">
+  <summary>Report experiments from a script</summary>
   <p>Your Claude reads a run folder you point it at, writes a short summary with the key numbers and curves, shows you a preview, and uploads only after you say yes. It never starts or changes a run.</p>
   <ol class="setup">
     <li>Make a key above.</li>
@@ -71,7 +68,17 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
     <li>In your shell profile: <code>export WRD_URL={{ site }}</code> and <code>export WRD_KEY=&lt;your key&gt;</code>. Check with <code>python3 wrd_push.py teams</code>.</li>
     <li>In Claude Code, ask: "Report the run in runs/exp7 to the team."</li>
   </ol>
-</section>
+</details>
 
 
+<script>
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+  navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(() => {
+    const t = b.textContent; b.textContent = "Copied"; setTimeout(() => { b.textContent = t; }, 1500); });
+}));
+document.querySelectorAll(".setup-tabs [data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".setup-tabs [data-tab]").forEach(o => {
+    o.setAttribute("aria-selected", o === b); document.getElementById(o.dataset.tab).hidden = o !== b; });
+}));
+</script>
 {% endblock %}

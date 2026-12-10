@@ -2,10 +2,12 @@
 <aside class="side-card assistant" aria-label="Assistant">
   <header><h2>Assistant</h2></header>
   {% if user.is_authenticated %}
-  <div class="chat" data-url="{% url 'cards:chat' paper.arxiv_id %}" data-ask="{% url 'cards:ask' paper.arxiv_id %}" data-paper="{{ paper.arxiv_id }}">
+  <div class="chat" data-url="{% url 'cards:chat' paper.arxiv_id %}" data-ask="{% url 'cards:ask' paper.arxiv_id %}" data-paper="{{ paper.arxiv_id }}"
+       data-title="{{ paper.title }}" data-default="{% if agent_connected %}app{% else %}site{% endif %}">
     <div class="chat-scroll">
       <div class="chat-start">
         <h3>Understand, challenge, or build on this paper</h3>
+        {% if not agent_connected %}<p class="connect-hint"><a href="{% url 'videos:connect' %}">Connect your Claude</a> in one step to ask it here, with this site's tools.</p>{% endif %}
         <div class="starters">
           <button type="button" data-prompt="Compare this paper with the strongest competing approach. Where does each win, and why?">{% include "_icon.html" with name="compare" %}<span>Compare this with the strongest competing approach</span></button>
           <button type="button" data-prompt="Summarize the main results against the strongest baselines as a small table: benchmark, metric, this paper, best baseline.">{% include "_icon.html" with name="chart" %}<span>Set the main results against the strongest baselines</span></button>
@@ -14,6 +16,7 @@
         </div>
       </div>
       <div class="chat-log" data-log="claude" aria-live="polite"></div>
+      <div class="chat-log" data-log="app" aria-live="polite" hidden></div>
       <div class="chat-log" data-log="site" id="qa-list" aria-live="polite" hidden>{% for q in questions %}{% include "cards/_qa.html" %}{% endfor %}</div>
     </div>
 
@@ -22,6 +25,7 @@
       <p class="small muted">Paste an Anthropic API key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. It stays in this browser and is sent only with your messages, which go to Anthropic on your account. Claude reads the PDF and can use this site's tools as you: look up your team's experiments, save papers, draft notes.</p>
       <input id="anthropic-key" name="key" type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-.*">
       <div class="chat-key-actions"><button>Save key</button> <button type="button" class="link" data-act="cancel-key">Use the site assistant instead</button></div>
+      <p class="small muted">Simpler: <a href="{% url 'videos:connect' %}">connect your Claude</a> once and pick "Your Claude".</p>
     </form>
 
     <form class="composer">
@@ -29,12 +33,11 @@
       <textarea name="message" rows="2" maxlength="8000" required placeholder="Ask about this paper, or select text in the PDF to quote it" aria-label="Your message"></textarea>
       <div class="composer-row">
         <select name="mode" aria-label="Who answers">
-          <option value="claude">Your Claude</option>
+          <option value="app">Your Claude</option>
           <option value="site">Site assistant</option>
+          <option value="claude">Claude with API key</option>
         </select>
-        <button type="button" class="link small" data-act="key">API key</button>
         <button type="button" class="link small" data-act="clear">New chat</button>
-        <a class="small" href="https://claude.ai/new?q={% filter urlencode %}Read the arXiv paper {{ paper.arxiv_id }} ("{{ paper.title }}") with the Weekly Research Discussion connector and help me understand it.{% endfilter %}" target="_blank" rel="noopener">Claude.ai</a>
         <button class="send" title="Send">{% include "_icon.html" with name="send" %}</button>
       </div>
     </form>

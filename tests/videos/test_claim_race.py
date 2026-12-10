@@ -1,4 +1,5 @@
 """Two video agents asking for work at the same moment must never get the same job (needs Postgres)."""
+import re
 import threading
 
 import pytest
@@ -23,7 +24,7 @@ def setup(settings):
     c = Client()
     c.force_login(lam)
     html = c.post(reverse("videos:connect"), {"action": "new"}).content.decode()
-    key = html.split("<code>")[1].split("</code>")[0]
+    key = re.search(r"lw_[A-Za-z0-9_-]+", html).group(0)
     assert AgentConnection.objects.filter(user=lam).exists()
     jobs = []
     for i, arxiv in enumerate(["1706.03762", "2006.11239"]):

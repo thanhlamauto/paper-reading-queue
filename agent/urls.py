@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/v1/openapi.json", views.openapi, name="openapi"),
     path("llms.txt", views.llms_txt, name="llms"),
     path("mcp", views.mcp_endpoint, name="mcp"),
+    path("mcp/k/<str:key>", views.mcp_endpoint, name="mcp_keyed"),
 ]

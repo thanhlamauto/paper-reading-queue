@@ -92,6 +92,10 @@ def _page(request, paper: Paper, tab: str) -> dict:
 
         ctx["n_comments"] = Comment.objects.filter(team=team, paper=paper).count()
     ctx["questions"] = Question.objects.filter(user=request.user, paper=paper) if request.user.is_authenticated else []
+    if request.user.is_authenticated:
+        from videos.models import AgentConnection
+
+        ctx["agent_connected"] = AgentConnection.objects.filter(user=request.user).exists()
     return ctx
 
 

@@ -225,7 +225,10 @@ if SENTRY_DSN:
 
     def _drop_headers(event, hint):
         # The paper chat sends the reader's own Anthropic key in a header: no request headers leave the site.
-        (event.get("request") or {}).pop("headers", None)
+        req = event.get("request") or {}
+        req.pop("headers", None)
+        if "/mcp/k/" in (req.get("url") or ""):  # the key is in the URL for Claude apps' connectors
+            req["url"] = req["url"].split("/mcp/k/")[0] + "/mcp/k/[key]"
         return event
 
     sentry_sdk.init(dsn=SENTRY_DSN, before_send=_drop_headers, environment=env("SENTRY_ENVIRONMENT", default="production"),

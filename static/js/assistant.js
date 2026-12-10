@@ -8,7 +8,7 @@
   const csrf = (JSON.parse(document.body.getAttribute('hx-headers') || '{}'))['X-CSRFToken'];
   const scroll = root.querySelector('.chat-scroll');
   const start = root.querySelector('.chat-start');
-  const logs = {claude: root.querySelector('[data-log=claude]'), site: root.querySelector('[data-log=site]')};
+  const logs = {claude: root.querySelector('[data-log=claude]'), site: root.querySelector('[data-log=site]'), app: root.querySelector('[data-log=app]')};
   const keyForm = root.querySelector('.chat-key');
   const form = root.querySelector('.composer');
   const quoted = form.querySelector('.quoted');
@@ -124,6 +124,19 @@
     scroll.scrollTop = scroll.scrollHeight;
   }
 
+  // "Your Claude": the reader's own Claude app with this site connected (MCP). The question opens there.
+  function askApp(text) {
+    const prompt = 'Using Weekly Research, open the paper arXiv ' + root.dataset.paper + ' ("' + root.dataset.title + '") and answer from it, citing pages.\n\n' + text;
+    navigator.clipboard?.writeText(prompt).catch(() => {});
+    window.open('https://claude.ai/new?q=' + encodeURIComponent(prompt), '_blank', 'noopener');
+    const note = document.createElement('div');
+    note.className = 'msg note';
+    note.innerHTML = '<p></p><p class="small muted">Opened in Claude, which reads the paper through your connection. The prompt is also copied, to paste into Claude Code.</p>';
+    note.firstChild.textContent = text;
+    logs.app.appendChild(note);
+    refresh();
+  }
+
   let pending = null;  // a message waiting for the key to be added
   async function send(text) {
     if (mode === 'claude' && !localStorage.getItem(KEY)) { pending = text; showKeyForm(true); return; }
@@ -132,7 +145,7 @@
     quoted.hidden = true; quoted.textContent = '';
     const button = form.querySelector('.send');
     button.disabled = true;
-    try { await (mode === 'claude' ? askClaude(full) : askSite(full)); } finally { button.disabled = false; }
+    try { await (mode === 'claude' ? askClaude(full) : mode === 'app' ? askApp(full) : askSite(full)); } finally { button.disabled = false; }
   }
 
   // The reader hands over selected text to quote.
@@ -159,7 +172,6 @@
     setMode('site');
     if (pending) { const t = pending; pending = null; send(t); }
   });
-  root.querySelector('[data-act=key]').addEventListener('click', () => { setMode('claude'); showKeyForm(true); });
   root.querySelector('[data-act=clear]').addEventListener('click', () => {
     messages = [];
     sessionStorage.removeItem(transcriptKey);
@@ -177,5 +189,5 @@
   form.message.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
-  setMode(localStorage.getItem(MODE) || 'claude');
+  setMode(localStorage.getItem(MODE) || root.dataset.default);
 })();

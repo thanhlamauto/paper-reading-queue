@@ -139,3 +139,6 @@ form:has(> .act) { display: contents; }
   .abs-view { padding: 4px 4px 40px; }
 }
 .quote-ask[hidden] { display: none; }
+.connect-hint { margin: -6px 0 14px; font-size: 14px; color: var(--muted); }
+.msg.note { border-left: 3px solid var(--accent); padding-left: 10px; }
+.msg.note p:first-child { font-weight: 600; }
