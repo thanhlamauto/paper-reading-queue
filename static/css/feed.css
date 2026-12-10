@@ -79,6 +79,10 @@ main.feed-page { max-width: none; padding: 28px 32px 80px; }
 .pcard-tldr { margin: 0 0 12px; font-size: 15.5px; line-height: 1.55; color: #2a2d34; }
 .pcard-why { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .reason { font: 600 12px/1 var(--sans); padding: 6px 9px; border-radius: 999px; background: var(--tensor-soft); color: var(--tensor); }
+.reason.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); color: var(--muted); font-weight: 500; }
+a.reason { text-decoration: none; }
+a.reason:hover { color: var(--ink, #1f2329); }
+.chips + .chips { margin-top: 10px; }
 .pcard-thumb { display: block; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: #fff; margin-bottom: 12px; }
 .pcard-thumb img { display: block; width: 100%; max-height: 320px; object-fit: contain; padding: 10px; }
 .pcard-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

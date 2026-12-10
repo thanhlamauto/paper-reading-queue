@@ -214,6 +214,8 @@ BACKUP_KEEP = env.int("BACKUP_KEEP", default=8)
 
 # "Ask this paper" answers per reader per day; each answer is one paid model call.
 ASK_DAILY_LIMIT = env.int("ASK_DAILY_LIMIT", default=30)
+# Trending papers on Explore whose summary card is built each day (one model call each)
+EXPLORE_CARDS_PER_DAY = env.int("EXPLORE_CARDS_PER_DAY", default=5)
 
 # Error reports. Empty = off (laptops and tests). The free Sentry plan is enough for a class project.
 SENTRY_DSN = env("SENTRY_DSN", default="")

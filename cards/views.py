@@ -52,7 +52,8 @@ def results(request, arxiv_id: str):
 @require_POST
 def retry(request, arxiv_id: str):
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
-    if Paper.objects.filter(pk=paper.pk, card_status="failed").update(card_status="pending", card_error=""):
+    # "none": a trending paper nobody has summarized yet
+    if Paper.objects.filter(pk=paper.pk, card_status__in=["failed", "none"]).update(card_status="pending", card_error=""):
         enqueue_card(paper.pk)
     return redirect("cards:card", arxiv_id=arxiv_id)
 
