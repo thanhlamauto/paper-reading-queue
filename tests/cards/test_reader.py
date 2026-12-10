@@ -59,7 +59,7 @@ def test_overview_page_has_article_pdf_and_architecture(client, ready_paper):
     assert 'class="page-ref cite" data-page="1"' in html
     assert 'id="pdf-frame"' in html
     assert "B x N x 512" in html
-    assert "Log in to ask" in html
+    assert "Log in to chat" in html
 
 
 def test_old_cards_without_overview_still_read_as_article(client, ready_paper):

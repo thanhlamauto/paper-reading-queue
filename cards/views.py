@@ -18,6 +18,32 @@ from .tasks import enqueue_answer, enqueue_card
 
 # A question still pending after this long lost its worker; the page shows it as failed.
 ANSWER_TIMEOUT = timedelta(minutes=5)
+CARD_STALE = timedelta(minutes=15)  # a build still "pending" after this is treated as lost and can be restarted
+
+
+def card_stuck(paper: Paper) -> bool:
+    return paper.card_status == "pending" and (
+        paper.card_started_at is None or paper.card_started_at < timezone.now() - CARD_STALE)
+
+
+def ensure_pdf(paper: Paper) -> bool:
+    """Download the paper's PDF from arXiv once. False if arXiv can't be reached."""
+    if paper.pdf_file:
+        return True
+    from django.core.files.base import ContentFile
+
+    from papers.sources import arxiv
+
+    try:
+        data = arxiv.download_pdf(paper.pdf_url)
+    except httpx.HTTPError as exc:
+        log.warning("pdf download failed for %s: %s", paper.arxiv_id, exc)
+        return False
+    if not data.startswith(b"%PDF"):
+        return False
+    paper.pdf_file.save(f"{paper.arxiv_id}.pdf", ContentFile(data), save=False)
+    Paper.objects.filter(pk=paper.pk).update(pdf_file=paper.pdf_file.name)
+    return True
 
 log = logging.getLogger(__name__)
 
@@ -26,7 +52,8 @@ def _context(request, paper, tab):
     item = None
     if request.user.is_authenticated:
         item = QueueItem.objects.filter(user=request.user, paper=paper).first()
-    return {"paper": paper, "tab": tab, "item": item, "statuses": QueueItem.STATUS, "s": paper.summary or {}}
+    return {"paper": paper, "tab": tab, "item": item, "statuses": QueueItem.STATUS, "s": paper.summary or {},
+            "trend": getattr(paper, "trending", None), "stuck": card_stuck(paper), "ask_limit": settings.ASK_DAILY_LIMIT}
 
 
 def _fallback_overview(s: dict) -> list[dict]:
@@ -43,6 +70,24 @@ def card(request, arxiv_id: str):
     return render(request, "cards/card.html", ctx)
 
 
+def pdf(request, arxiv_id: str):
+    """The paper's PDF from this site (so the page can frame it), fetched from arXiv the first time."""
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    if not ensure_pdf(paper):
+        return redirect(paper.pdf_url)
+    return redirect(paper.pdf_file.url)
+
+
+def card_status(request, arxiv_id: str):
+    """Polled while a card builds: reloads the page once it is ready or has failed."""
+    from django.http import HttpResponse
+
+    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
+    if paper.card_status in ("ready", "failed") or card_stuck(paper):
+        return HttpResponse(status=200, headers={"HX-Refresh": "true"})
+    return HttpResponse(status=204)
+
+
 def results(request, arxiv_id: str):
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
     return render(request, "cards/results.html", _context(request, paper, "results"))
@@ -52,8 +97,9 @@ def results(request, arxiv_id: str):
 @require_POST
 def retry(request, arxiv_id: str):
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
-    # "none": a trending paper nobody has summarized yet
-    if Paper.objects.filter(pk=paper.pk, card_status__in=["failed", "none"]).update(card_status="pending", card_error=""):
+    # "none": a trending paper nobody has summarized yet; a "pending" one that is stuck is restarted
+    restartable = ["failed", "none"] + (["pending"] if card_stuck(paper) else [])
+    if Paper.objects.filter(pk=paper.pk, card_status__in=restartable).update(card_status="pending", card_error=""):
         enqueue_card(paper.pk)
     return redirect("cards:card", arxiv_id=arxiv_id)
 
@@ -66,8 +112,8 @@ def ask(request, arxiv_id: str):
     text = request.POST.get("question", "").strip()[:500]
     if not text:
         return render(request, "cards/_answer_error.html", {"message": "Type a question first."})
-    if not paper.pdf_file:
-        return render(request, "cards/_answer_error.html", {"message": "The paper's PDF is not downloaded yet. Wait for its card, then ask."})
+    if not ensure_pdf(paper):
+        return render(request, "cards/_answer_error.html", {"message": "arXiv could not be reached to read the paper. Try again in a minute."})
     limit = settings.ASK_DAILY_LIMIT
     asked = Question.objects.filter(user=request.user, created_at__gte=timezone.now() - timedelta(days=1)).count()
     if asked >= limit:

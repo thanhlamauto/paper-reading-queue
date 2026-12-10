@@ -222,7 +222,12 @@ SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     import sentry_sdk
 
-    sentry_sdk.init(dsn=SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", default="production"),
+    def _drop_headers(event, hint):
+        # The paper chat sends the reader's own Anthropic key in a header: no request headers leave the site.
+        (event.get("request") or {}).pop("headers", None)
+        return event
+
+    sentry_sdk.init(dsn=SENTRY_DSN, before_send=_drop_headers, environment=env("SENTRY_ENVIRONMENT", default="production"),
                     traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
                     # No emails, cookies or request bodies leave the site.
                     data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],

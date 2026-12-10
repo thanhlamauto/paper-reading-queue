@@ -3,9 +3,9 @@
 {% block main_class %} class="wide"{% endblock %}
 {% block content %}
 {% include "cards/_header.html" %}
-{% if paper.card_status == "ready" %}
 <div class="reader">
   <article class="overview" id="overview">
+    {% if paper.card_status != "ready" %}{% include "cards/_preview.html" %}{% else %}
     {% if s.summary %}<p class="in-short">{% for it in s.summary %}{{ it.text }} {% endfor %}</p>{% endif %}
     {% if overview|length > 1 %}
     <nav class="toc" aria-label="On this page">
@@ -34,45 +34,32 @@
     <section class="related" hx-get="{% url 'cards:related' paper.arxiv_id %}" hx-trigger="revealed" hx-swap="innerHTML">
       <h2>Builds on</h2><p class="muted small busy">Looking up the papers it cites.</p>
     </section>
+    {% endif %}
   </article>
 
   <aside class="side-panel" aria-label="Paper and questions">
     <div class="panel-switch" role="tablist">
-      <button type="button" role="tab" aria-selected="true" aria-controls="pane-pdf" id="tab-pdf">PDF</button>
-      <button type="button" role="tab" aria-selected="false" aria-controls="pane-ask" id="tab-ask">Ask this paper</button>
+      <button type="button" role="tab" aria-selected="true" aria-controls="pane-chat" id="tab-chat">Chat</button>
+      {% if paper.card_status == "ready" %}<button type="button" role="tab" aria-selected="false" aria-controls="pane-pdf" id="tab-pdf">PDF</button>{% endif %}
       {% if team %}<button type="button" role="tab" aria-selected="false" aria-controls="pane-discuss" id="tab-discuss">Discuss</button>{% endif %}
     </div>
+    <div class="pane" id="pane-chat" role="tabpanel" aria-labelledby="tab-chat">{% include "cards/_chat.html" %}</div>
+    {% if paper.card_status == "ready" %}
+    <div class="pane" id="pane-pdf" role="tabpanel" aria-labelledby="tab-pdf" hidden>
+      <iframe id="pdf-frame" title="PDF of {{ paper.title }}" data-src="{% url 'cards:pdf' paper.arxiv_id %}"></iframe>
+    </div>
+    {% endif %}
     {% if team %}
     <div class="pane" id="pane-discuss" role="tabpanel" aria-labelledby="tab-discuss" hidden>
       <p class="small muted">{{ team.name }} only. Select a sentence in the overview to discuss that passage. <a href="{% url 'ideas:new' team.slug %}?paper={{ paper.arxiv_id }}">Start an idea from this paper</a></p>
       <div hx-get="{% url 'ideas:paper_thread' team.slug paper.arxiv_id %}" hx-trigger="load" hx-swap="outerHTML"><p class="muted small busy">Loading the discussion.</p></div>
     </div>
     {% endif %}
-    <div class="pane" id="pane-pdf" role="tabpanel" aria-labelledby="tab-pdf">
-      {% if paper.pdf_file %}
-      <iframe id="pdf-frame" title="PDF of {{ paper.title }}" src="{{ paper.pdf_file.url }}#view=FitH" data-src="{{ paper.pdf_file.url }}"></iframe>
-      {% else %}<p class="muted">The PDF is not downloaded yet. <a href="{{ paper.pdf_url }}" target="_blank" rel="noopener">Open it on arXiv</a>.</p>{% endif %}
-    </div>
-    <div class="pane" id="pane-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
-      <div class="qa-list" id="qa-list">
-        {% for q in questions %}{% include "cards/_qa.html" %}{% empty %}
-        <p class="muted small qa-hint">Ask anything about this paper. Answers come only from its text and cite the page, so you can check them in the PDF.</p>
-        {% endfor %}
-      </div>
-      {% if user.is_authenticated %}
-      <form class="ask" hx-post="{% url 'cards:ask' paper.arxiv_id %}" hx-target="#qa-list" hx-swap="beforeend" hx-disabled-elt="find button" hx-on::after-request="if(event.detail.successful){this.reset(); document.querySelector('.qa-hint')?.remove()}">
-        {% csrf_token %}
-        <textarea name="question" rows="2" maxlength="500" required placeholder="What does the decoder attend to?" aria-label="Your question"></textarea>
-        <button>Ask</button>
-        <span class="htmx-indicator muted small busy">Reading the paper…</span>
-      </form>
-      {% else %}<p><a class="button quiet" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in to ask</a></p>{% endif %}
-    </div>
   </aside>
 </div>
-{% elif paper.card_status == "none" %}<p class="abstract">{{ paper.abstract }}</p>{% endif %}
 {% endblock %}
 {% block scripts %}
+{% load static %}<script src="{% static 'js/paper-chat.js' %}" defer></script>
 <script>
 (function () {
   const tabs = document.querySelectorAll('.panel-switch [role=tab]');
@@ -82,6 +69,8 @@
       t.setAttribute('aria-selected', on);
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     });
+    const frame = document.getElementById('pdf-frame');
+    if (id === 'pane-pdf' && frame && !frame.src) frame.src = frame.dataset.src + '#view=FitH';
   }
   tabs.forEach(t => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))));
   if (location.hash === '#discuss' && document.getElementById('pane-discuss')) show('pane-discuss');

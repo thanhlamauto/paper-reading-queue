@@ -25,7 +25,9 @@ def _agent_user(request):
         return None
     conn = AgentConnection.objects.select_related("user").filter(key_hash=AgentConnection.hash(given)).first()
     if conn is None:
-        return None
+        from .models import ChatKey
+
+        return ChatKey.user_for(given)
     AgentConnection.objects.filter(pk=conn.pk).update(last_seen_at=timezone.now())
     return conn.user
 

@@ -33,6 +33,7 @@ class Paper(models.Model):
     page_count = models.PositiveIntegerField(default=0)
     card_status = models.CharField(max_length=10, choices=CARD_STATUS, default="none")
     card_error = models.TextField(blank=True)
+    card_started_at = models.DateTimeField(null=True, blank=True)  # when the current card build was queued
     # {"summary": [...], "motivation": [...], "analysis": [...]}, each item {"text", "source_page"}
     summary = models.JSONField(null=True, blank=True)
     # A picture of the paper's main figure, shown on the explore page.
