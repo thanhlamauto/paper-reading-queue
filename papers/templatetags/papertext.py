@@ -28,3 +28,10 @@ def detex(text: str) -> str:
 
 
 register.filter("detex", detex)
+
+
+@register.filter
+def initials(name: str) -> str:
+    """'Keunhong Park' -> 'KP'."""
+    parts = [p for p in (name or "").replace("-", " ").split() if p[:1].isalpha()]
+    return ((parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")) if parts else "?").upper()

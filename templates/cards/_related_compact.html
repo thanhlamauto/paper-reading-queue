@@ -1,0 +1,9 @@
+{% if error %}<p class="muted small">{{ error }}</p>
+{% elif refs %}
+<ul class="info-refs">
+  {% for r in refs|slice:":6" %}
+  <li><a href="{% if r.arxiv_id in known %}{% url 'cards:card' r.arxiv_id %}{% else %}https://arxiv.org/abs/{{ r.arxiv_id }}{% endif %}"{% if r.arxiv_id not in known %} target="_blank" rel="noopener"{% endif %}>{{ r.title }}</a>
+    <span>{% if r.year %}{{ r.year }}, {% endif %}cited {{ r.citations }} times</span></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted small">No earlier arXiv papers were found in its references.</p>{% endif %}

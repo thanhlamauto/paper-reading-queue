@@ -1,0 +1,23 @@
+<aside class="side-card info-panel" aria-label="Paper info">
+  <header><h2>Paper info</h2></header>
+  <div class="info-body">
+    <nav class="info-links">
+      <a href="{% url 'cards:read' paper.arxiv_id %}">{% include "_icon.html" with name="doc" %}Read with the assistant</a>
+      {% if paper.card_status == "ready" %}<a href="{% url 'cards:slides' paper.arxiv_id %}">{% include "_icon.html" with name="slides" %}Slides for the meeting</a>
+      <a href="{% url 'cards:results' paper.arxiv_id %}">{% include "_icon.html" with name="file" %}Results tables and metrics</a>{% endif %}
+      <a href="{% url 'videos:paper' paper.arxiv_id %}">{% include "_icon.html" with name="play" %}Video explainer</a>
+      <a href="{% url 'cards:pdf' paper.arxiv_id %}?download">{% include "_icon.html" with name="download" %}Download PDF</a>
+      <a href="{{ paper.abs_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="link" %}arXiv {{ paper.arxiv_id }}</a>
+      {% if trend.github_url %}<a href="{{ trend.github_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="link" %}Code</a>{% endif %}
+    </nav>
+    {% if trend.keywords %}<section><h3 class="label">Topics</h3><p class="kw">{% for k in trend.keywords %}<span>{{ k }}</span>{% endfor %}</p></section>{% endif %}
+    <section>
+      <h3 class="label">BibTeX <button type="button" class="link copy-bib" data-copy="#bibtex">Copy</button></h3>
+      <pre class="bibtex" id="bibtex">{{ bibtex }}</pre>
+    </section>
+    <section>
+      <h3 class="label">Builds on</h3>
+      <div hx-get="{% url 'cards:related' paper.arxiv_id %}?compact=1" hx-trigger="load" hx-swap="innerHTML"><p class="muted small busy">Looking up the papers it cites.</p></div>
+    </section>
+  </div>
+</aside>

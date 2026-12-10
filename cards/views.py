@@ -62,20 +62,66 @@ def _fallback_overview(s: dict) -> list[dict]:
     return [{"heading": h, "paragraphs": items} for h, items in parts if items]
 
 
-def card(request, arxiv_id: str):
-    paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
-    ctx = _context(request, paper, "card")
-    ctx["overview"] = ctx["s"].get("overview") or _fallback_overview(ctx["s"])
+def bibtex(paper: Paper) -> str:
+    import re
+
+    last = (paper.authors[0].split()[-1] if paper.authors else "anon").lower()
+    year = paper.published.year if paper.published else ""
+    first = next((w.lower() for w in re.findall(r"[A-Za-z]+", paper.title) if len(w) > 3), "paper")
+    key = re.sub(r"[^a-z0-9]", "", f"{last}{year}{first}")
+    lines = [f"@misc{{{key},", f"  title={{{paper.title}}},", f"  author={{{' and '.join(paper.authors) or 'Unknown'}}},"]
+    if year:
+        lines.append(f"  year={{{year}}},")
+    lines += [f"  eprint={{{paper.arxiv_id}}},", "  archivePrefix={arXiv},"]
+    if paper.categories:
+        lines.append(f"  primaryClass={{{paper.categories[0]}}},")
+    lines += [f"  url={{https://arxiv.org/abs/{paper.arxiv_id}}}", "}"]
+    return "\n".join(lines)
+
+
+def _page(request, paper: Paper, tab: str) -> dict:
+    """What both views of a paper show: header actions, saved state, team talk, chat history."""
+    from teams.service import current_team
+
+    ctx = _context(request, paper, tab)
+    ctx["queued"] = ctx["item"] is not None
+    ctx["n_comments"] = 0
+    team = current_team(request) if request.user.is_authenticated else None
+    if team:
+        from ideas.models import Comment
+
+        ctx["n_comments"] = Comment.objects.filter(team=team, paper=paper).count()
     ctx["questions"] = Question.objects.filter(user=request.user, paper=paper) if request.user.is_authenticated else []
+    return ctx
+
+
+def card(request, arxiv_id: str):
+    """Abstract view: what the paper is, our overview of it, and its details."""
+    paper = get_object_or_404(Paper.objects.select_related("trending"), arxiv_id=arxiv_id)
+    ctx = _page(request, paper, "card")
+    ctx["overview"] = ctx["s"].get("overview") or _fallback_overview(ctx["s"])
+    ctx["bibtex"] = bibtex(paper)
     return render(request, "cards/card.html", ctx)
 
 
+def read(request, arxiv_id: str):
+    """Paper view: the PDF in the site's own reader, with the assistant beside it."""
+    paper = get_object_or_404(Paper.objects.select_related("trending"), arxiv_id=arxiv_id)
+    return render(request, "cards/read.html", _page(request, paper, "read"))
+
+
 def pdf(request, arxiv_id: str):
-    """The paper's PDF from this site (so the page can frame it), fetched from arXiv the first time."""
+    """The paper's PDF from this site, so the reader can load it, fetched from arXiv the first time."""
+    from django.http import FileResponse
+
     paper = get_object_or_404(Paper, arxiv_id=arxiv_id)
     if not ensure_pdf(paper):
         return redirect(paper.pdf_url)
-    return redirect(paper.pdf_file.url)
+    download = "download" in request.GET
+    resp = FileResponse(paper.pdf_file.open("rb"), content_type="application/pdf", as_attachment=download,
+                        filename=f"{paper.arxiv_id}.pdf")
+    resp["Cache-Control"] = "private, max-age=86400"
+    return resp
 
 
 def card_status(request, arxiv_id: str):
@@ -150,7 +196,8 @@ def related(request, arxiv_id: str):
     if request.user.is_authenticated:
         queued = set(QueueItem.objects.filter(user=request.user, paper__arxiv_id__in=ids).values_list("paper__arxiv_id", flat=True))
     known = set(Paper.objects.filter(arxiv_id__in=ids, card_status="ready").values_list("arxiv_id", flat=True))
-    return render(request, "cards/_related.html", {"paper": paper, "refs": paper.related or [], "error": error, "queued": queued, "known": known})
+    template = "cards/_related_compact.html" if request.GET.get("compact") else "cards/_related.html"
+    return render(request, template, {"paper": paper, "refs": paper.related or [], "error": error, "queued": queued, "known": known})
 
 
 def slides(request, arxiv_id: str):

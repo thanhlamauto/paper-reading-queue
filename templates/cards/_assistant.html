@@ -1,0 +1,49 @@
+{# The assistant beside the PDF: the reader's own Claude (their key; this site's tools as them) or the site assistant. #}
+<aside class="side-card assistant" aria-label="Assistant">
+  <header><h2>Assistant</h2></header>
+  {% if user.is_authenticated %}
+  <div class="chat" data-url="{% url 'cards:chat' paper.arxiv_id %}" data-ask="{% url 'cards:ask' paper.arxiv_id %}" data-paper="{{ paper.arxiv_id }}">
+    <div class="chat-scroll">
+      <div class="chat-start">
+        <h3>Understand, challenge, or build on this paper</h3>
+        <div class="starters">
+          <button type="button" data-prompt="Compare this paper with the strongest competing approach. Where does each win, and why?">{% include "_icon.html" with name="compare" %}<span>Compare this with the strongest competing approach</span></button>
+          <button type="button" data-prompt="Summarize the main results against the strongest baselines as a small table: benchmark, metric, this paper, best baseline.">{% include "_icon.html" with name="chart" %}<span>Set the main results against the strongest baselines</span></button>
+          <button type="button" data-prompt="Turn this paper into a reproduction checklist: data, model, training setup, hyperparameters, compute, evaluation, and anything the paper leaves out.">{% include "_icon.html" with name="check" %}<span>Turn this paper into a reproduction checklist</span></button>
+          <button type="button" data-prompt="Build a five-paper reading path around this work: what to read before it, alongside it and after it, one line on why for each.">{% include "_icon.html" with name="path" %}<span>Build a five-paper reading path around this work</span></button>
+        </div>
+      </div>
+      <div class="chat-log" data-log="claude" aria-live="polite"></div>
+      <div class="chat-log" data-log="site" id="qa-list" aria-live="polite" hidden>{% for q in questions %}{% include "cards/_qa.html" %}{% endfor %}</div>
+    </div>
+
+    <form class="chat-key" hidden>
+      <label for="anthropic-key"><strong>Connect your Claude</strong></label>
+      <p class="small muted">Paste an Anthropic API key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. It stays in this browser and is sent only with your messages, which go to Anthropic on your account. Claude reads the PDF and can use this site's tools as you: look up your team's experiments, save papers, draft notes.</p>
+      <input id="anthropic-key" name="key" type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-.*">
+      <div class="chat-key-actions"><button>Save key</button> <button type="button" class="link" data-act="cancel-key">Use the site assistant instead</button></div>
+    </form>
+
+    <form class="composer">
+      <blockquote class="quoted" hidden></blockquote>
+      <textarea name="message" rows="2" maxlength="8000" required placeholder="Ask about this paper, or select text in the PDF to quote it" aria-label="Your message"></textarea>
+      <div class="composer-row">
+        <select name="mode" aria-label="Who answers">
+          <option value="claude">Your Claude</option>
+          <option value="site">Site assistant</option>
+        </select>
+        <button type="button" class="link small" data-act="key">API key</button>
+        <button type="button" class="link small" data-act="clear">New chat</button>
+        <a class="small" href="https://claude.ai/new?q={% filter urlencode %}Read the arXiv paper {{ paper.arxiv_id }} ("{{ paper.title }}") with the Weekly Research Discussion connector and help me understand it.{% endfilter %}" target="_blank" rel="noopener">Claude.ai</a>
+        <button class="send" title="Send">{% include "_icon.html" with name="send" %}</button>
+      </div>
+    </form>
+  </div>
+  {% else %}
+  <div class="chat-start">
+    <h3>Understand, challenge, or build on this paper</h3>
+    <p class="muted">Log in to ask about this paper with your own Claude or the site assistant.</p>
+    <p><a class="button" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in</a></p>
+  </div>
+  {% endif %}
+</aside>

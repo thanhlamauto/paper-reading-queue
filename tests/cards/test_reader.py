@@ -57,9 +57,9 @@ def test_overview_page_has_article_pdf_and_architecture(client, ready_paper):
     html = client.get(reverse("cards:card", args=[ready_paper.arxiv_id])).content.decode()
     assert "Why recurrence was the bottleneck" in html
     assert 'class="page-ref cite" data-page="1"' in html
-    assert 'id="pdf-frame"' in html
+    assert "/read/#page=1" in html  # a page citation opens the paper at that page
     assert "B x N x 512" in html
-    assert "Log in to chat" in html
+    assert "Slides for the meeting" in html
 
 
 def test_old_cards_without_overview_still_read_as_article(client, ready_paper):

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load papertext static %}
+{% block title %}{{ paper.title|detex }} · Weekly Research Discussion{% endblock %}
+{% block main_class %} class="paper-page reading-page"{% endblock %}
+{% block content %}
+<div class="paper-layout reading">
+  <section class="pdf-reader" aria-label="The paper" data-pdf="{% url 'cards:pdf' paper.arxiv_id %}"
+           data-lib="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}">
+    <div class="reader-bar">
+      <div class="bar-side">{% include "cards/_paper_actions.html" %}</div>
+      {% include "cards/_paper_switch.html" %}
+      <div class="bar-side end">
+        <label class="page-at"><input type="text" inputmode="numeric" value="1" aria-label="Page"> / <span class="page-total">…</span></label>
+        <button type="button" class="act" data-zoom="-1" title="Zoom out">{% include "_icon.html" with name="zoom-out" %}</button>
+        <span class="zoom-level" aria-live="polite">100%</span>
+        <button type="button" class="act" data-zoom="1" title="Zoom in">{% include "_icon.html" with name="zoom-in" %}</button>
+        <a class="act" href="{% url 'cards:pdf' paper.arxiv_id %}?download" title="Download the PDF">{% include "_icon.html" with name="download" %}</a>
+      </div>
+    </div>
+    <div class="reader-pages" tabindex="0">
+      <p class="reader-note">Loading the paper…</p>
+    </div>
+    <button type="button" class="quote-ask" hidden>Ask about this</button>
+  </section>
+  {% include "cards/_assistant.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/paper-page.js' %}" defer></script>
+<script src="{% static 'js/assistant.js' %}" defer></script>
+<script type="module" src="{% static 'js/reader.js' %}"></script>
+{% endblock %}

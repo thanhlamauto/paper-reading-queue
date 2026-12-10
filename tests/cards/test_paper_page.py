@@ -33,12 +33,28 @@ def lam(client):
     return u
 
 
-def test_unbuilt_paper_shows_abstract_pdf_and_chat_right_away(client, lam, paper):
+def test_abstract_view_shows_the_paper_right_away(client, lam, paper):
     page = client.get(reverse("cards:card", args=[paper.arxiv_id])).content.decode()
     assert "ECOS keeps exploration alive" in page and "We calibrate exploration" in page
-    assert reverse("cards:pdf", args=[paper.arxiv_id]) in page and "github.com/example/ecos" in page
-    assert "42 upvotes" in page and "Your Claude" in page and "Site assistant" in page
-    assert "Build the summary" in page and "paper-chat" in page
+    assert "#3 trending on Hugging Face" in page and ">CH</span>C. Huang" in page
+    assert reverse("cards:read", args=[paper.arxiv_id]) in page and "github.com/example/ecos" in page
+    assert ">42<" in page and "Write the overview" in page and "@misc{huang2026ecos," in page
+    assert "Paper info" in page and "compact=1" in page
+
+
+def test_paper_view_has_reader_and_assistant(client, lam, paper):
+    page = client.get(reverse("cards:read", args=[paper.arxiv_id])).content.decode()
+    assert "pdf.worker.min.mjs" in page and reverse("cards:pdf", args=[paper.arxiv_id]) in page
+    assert "Understand, challenge, or build on this paper" in page and "reproduction checklist" in page
+    assert 'value="claude">Your Claude' in page and "Site assistant" in page and "js/reader.js" in page
+
+
+def test_bibtex():
+    p = Paper(arxiv_id="1706.03762", title="Attention Is All You Need", authors=["Ashish Vaswani", "Noam Shazeer"],
+              published=date(2017, 6, 12), categories=["cs.CL"])
+    assert card_views.bibtex(p) == ("@misc{vaswani2017attention,\n  title={Attention Is All You Need},\n"
+                                    "  author={Ashish Vaswani and Noam Shazeer},\n  year={2017},\n  eprint={1706.03762},\n"
+                                    "  archivePrefix={arXiv},\n  primaryClass={cs.CL},\n  url={https://arxiv.org/abs/1706.03762}\n}")
 
 
 def test_building_card_polls_and_a_stuck_one_can_restart(client, lam, paper, monkeypatch):
@@ -46,12 +62,12 @@ def test_building_card_polls_and_a_stuck_one_can_restart(client, lam, paper, mon
     monkeypatch.setattr(card_views, "enqueue_card", lambda pk: started.append(pk))
     Paper.objects.filter(pk=paper.pk).update(card_status="pending", card_started_at=timezone.now())
     page = client.get(reverse("cards:card", args=[paper.arxiv_id])).content.decode()
-    assert reverse("cards:status", args=[paper.arxiv_id]) in page and "Build it again" not in page
+    assert reverse("cards:status", args=[paper.arxiv_id]) in page and "Try again" not in page
     assert client.get(reverse("cards:status", args=[paper.arxiv_id])).status_code == 204
     client.post(reverse("cards:retry", args=[paper.arxiv_id]))
     assert started == []  # still within its time: not restarted
     Paper.objects.filter(pk=paper.pk).update(card_started_at=timezone.now() - timedelta(hours=2))
-    assert "Build it again" in client.get(reverse("cards:card", args=[paper.arxiv_id])).content.decode()
+    assert "Try again" in client.get(reverse("cards:card", args=[paper.arxiv_id])).content.decode()
     assert client.get(reverse("cards:status", args=[paper.arxiv_id]))["HX-Refresh"] == "true"
     client.post(reverse("cards:retry", args=[paper.arxiv_id]))
     assert started == [paper.pk]
@@ -67,8 +83,9 @@ def test_pdf_is_fetched_once_and_served_from_the_site(client, paper, monkeypatch
 
     monkeypatch.setattr("papers.sources.arxiv.download_pdf", fake_download)
     r = client.get(reverse("cards:pdf", args=[paper.arxiv_id]))
-    assert r.status_code == 302 and "pdfs/2612.09310" in r["Location"]
-    client.get(reverse("cards:pdf", args=[paper.arxiv_id]))
+    assert r.status_code == 200 and r["Content-Type"] == "application/pdf" and b"".join(r.streaming_content) == b"%PDF-1.4 fake"
+    r = client.get(reverse("cards:pdf", args=[paper.arxiv_id]) + "?download")
+    assert "attachment" in r["Content-Disposition"]
     assert len(calls) == 1
 
 

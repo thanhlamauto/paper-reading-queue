@@ -1,0 +1,4 @@
+<nav class="view-switch" aria-label="Paper view">
+  <a href="{% url 'cards:card' paper.arxiv_id %}"{% if tab == "card" %} aria-current="page"{% endif %}>Abstract</a>
+  <a href="{% url 'cards:read' paper.arxiv_id %}"{% if tab == "read" %} aria-current="page"{% endif %}>Paper</a>
+</nav>

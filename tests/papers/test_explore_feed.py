@@ -101,6 +101,6 @@ def test_build_summary_button_starts_a_card(client, sources, django_user_model):
     explore_feed.refresh(days=1, cards=0)
     client.force_login(django_user_model.objects.create_user("lam"))
     page = client.get(reverse("cards:card", args=["2612.05429"])).content.decode()
-    assert "Build the summary" in page
+    assert "Write the overview" in page
     client.post(reverse("cards:retry", args=["2612.05429"]))
     assert Paper.objects.get(arxiv_id="2612.05429").card_status == "pending"
