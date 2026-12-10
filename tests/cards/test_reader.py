@@ -180,7 +180,7 @@ def test_related_network_error_is_a_quiet_note(client, ready_paper, monkeypatch)
 
 
 def test_explore_lists_ready_papers_with_thumbnail(client, lam, ready_paper):
-    html = client.get(reverse("explore")).content.decode()
+    html = client.get(reverse("explore") + "?view=summarized").content.decode()
     assert ready_paper.title in html
     assert "thumbs/" in html
     assert "Save to read later" in html

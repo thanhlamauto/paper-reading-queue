@@ -4,20 +4,23 @@
 {% block content %}
 <div class="feed-layout">
   <div class="feed-col">
-    <h1 class="feed-title">What the lab is reading</h1>
+    <h1 class="feed-title">{% if view == "trending" %}Trending in ML research{% else %}Papers the lab has summarized{% endif %}</h1>
     <form class="bigsearch" method="get" action="{% url 'papers:search' %}" role="search">
       <input type="search" name="q" placeholder="Search arXiv: a topic, a title or an arXiv link" aria-label="Search papers">
       <button aria-label="Search">{% include "_icon.html" with name="search" %}</button>
     </form>
+    <nav class="chips" aria-label="Which papers">
+      {% for key, label in views %}<a href="?view={{ key }}{% if topic %}&amp;topic={{ topic|urlencode }}{% endif %}"{% if view == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
     {% if topics %}
     <nav class="chips" aria-label="Filter by topic">
-      <a href="{% url 'explore' %}"{% if not topic %} aria-current="page"{% endif %}>All</a>
-      {% for t in topics %}<a href="?topic={{ t|urlencode }}"{% if topic == t %} aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}
+      <a href="?view={{ view }}"{% if not topic %} aria-current="page"{% endif %}>All topics</a>
+      {% for t in topics %}<a href="?view={{ view }}&amp;topic={{ t|urlencode }}"{% if topic == t %} aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}
     </nav>
     {% endif %}
     {% for p in papers %}{% include "papers/_feed_card.html" %}
     {% empty %}
-    <div class="empty"><strong>{% if topic %}Nothing on “{{ topic }}” yet.{% else %}Nothing to explore yet.{% endif %}</strong>Papers appear here once someone adds one and its summary is built. <a href="{% url 'papers:search' %}">Find a paper to add</a>.</div>
+    <div class="empty"><strong>{% if topic %}Nothing on “{{ topic }}” yet.{% else %}Nothing to explore yet.{% endif %}</strong>{% if view == "trending" %}Trending papers from Hugging Face and alphaXiv are fetched every 6 hours.{% else %}Papers appear here once someone adds one and its summary is built.{% endif %} <a href="{% url 'papers:search' %}">Find a paper to add</a>.</div>
     {% endfor %}
   </div>
   {% include "_rail.html" %}

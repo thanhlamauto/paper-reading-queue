@@ -69,16 +69,29 @@ def import_paper(request):
     return redirect("reading:list")
 
 
+EXPLORE_VIEWS = [("trending", "Trending"), ("summarized", "Summarized")]
+
+
 def explore(request):
-    """Papers that already have a card, newest first, with a picture of their main figure."""
+    """Trending: what ML researchers are reading now (Hugging Face daily papers and alphaXiv). Summarized: papers
+    that already have our card, newest first."""
+    from django.db.models import Q
+
     from teams.rail import team_rail
     from teams.service import current_team
 
-    papers = Paper.objects.filter(card_status="ready").order_by("-created_at")
+    view = request.GET.get("view", "trending")
+    if view not in dict(EXPLORE_VIEWS):
+        view = "trending"
+    if view == "trending":
+        papers = Paper.objects.filter(trending__isnull=False).select_related("trending").order_by(
+            "-trending__last_seen", "trending__rank", "-trending__upvotes")
+    else:
+        papers = Paper.objects.filter(card_status="ready").select_related("trending").order_by("-created_at")
     topic = request.GET.get("topic", "").strip()
     team = current_team(request)
     if topic:
-        papers = papers.filter(title__icontains=topic) | papers.filter(abstract__icontains=topic)
+        papers = papers.filter(Q(title__icontains=topic) | Q(abstract__icontains=topic))
     papers = list(papers[:60])
     queued, talk = set(), {}
     if request.user.is_authenticated:
@@ -91,7 +104,9 @@ def explore(request):
         talk = dict(Comment.objects.filter(team=team, paper__in=papers).values_list("paper_id").annotate(n=Count("id")))
     for p in papers:
         p.n_comments = talk.get(p.pk, 0)
+        p.trend = getattr(p, "trending", None)
     return render(request, "papers/explore.html", {
         "papers": papers, "queued": queued, "topic": topic, "topics": (team.topics if team else []) or [],
+        "view": view, "views": EXPLORE_VIEWS,
         "rail": team_rail(team, request.user) if request.user.is_authenticated else None,
     })

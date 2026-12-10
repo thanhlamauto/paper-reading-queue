@@ -13,6 +13,9 @@
 </nav>
 {% if paper.card_status == "pending" %}
   <div class="notice busy" role="status">Reading the paper and building its card. This takes about a minute; refresh to see it.</div>
+{% elif paper.card_status == "none" and user.is_authenticated %}
+  <div class="notice"><p>This paper has no summary card yet.</p>
+  <form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Build the summary</button></form></div>
 {% elif paper.card_status == "failed" %}
   <div class="notice bad"><p>The card could not be built: {{ paper.card_error }}</p>
   {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Try again</button></form>{% endif %}</div>
