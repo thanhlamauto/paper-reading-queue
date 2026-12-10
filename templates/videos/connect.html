@@ -18,10 +18,11 @@
     <button type="button" role="tab" aria-selected="false" data-tab="tab-app">Claude app (claude.ai, Desktop)</button>
   </div>
   <div id="tab-code">
-    <p>Paste this into Claude Code:</p>
-    <div class="copy"><pre id="prompt-code">Connect to my lab's site, Weekly Research Discussion, as an MCP server, then check it works:
+    <p>Paste this into Claude Code. Claude Code loads new tools only when it starts, so you'll restart it once at the end.</p>
+    <div class="copy"><pre id="prompt-code">Connect to my lab's site, Weekly Research Discussion, as an MCP server:
 1. Run: claude mcp add --transport http --scope user weekly-research {{ site }}/mcp --header "Authorization: Bearer {{ new_key }}"
-2. Tell me to restart Claude Code if the tools don't show yet; otherwise use the weekly-research whoami tool and tell me which teams I'm in and what's on this week.</pre><button type="button" data-copy="prompt-code">Copy prompt</button></div>
+2. Check the key works now, without waiting for a restart: curl -s -X POST {{ site }}/api/v1/tools/whoami -H "Authorization: Bearer {{ new_key }}" -H "Content-Type: application/json" -d '{}' and tell me which teams I'm in.
+3. Tell me to quit and run `claude --continue`: the weekly-research tools load on restart, and then I can ask what's on this week.</pre><button type="button" data-copy="prompt-code">Copy prompt</button></div>
   </div>
   <div id="tab-app" hidden>
     <p>In Claude, open <strong>Settings, Connectors, Add custom connector</strong>, name it Weekly Research and paste this URL:</p>
@@ -32,9 +33,9 @@
   {% endif %}
 
   <form method="post" class="connect-actions">{% csrf_token %}
-    <button name="action" value="new">{% if new_key %}Make another{% elif conn %}Get a new setup prompt{% else %}Get my setup prompt{% endif %}</button>
+    <button name="action" value="new">{% if conn %}Set up another Claude{% else %}Get my setup prompt{% endif %}</button>
     {% if conn %}<button class="quiet" name="action" value="disconnect">Disconnect</button>{% endif %}
-    {% if conn and not new_key %}<span class="small muted">A new prompt makes a new key; the old one stops working.</span>{% endif %}
+    {% if conn %}<span class="small muted">Each setup gets its own key; Claudes you already connected keep working. Disconnect turns off every key.</span>{% endif %}
   </form>
 </section>
 

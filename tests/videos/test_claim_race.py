@@ -23,7 +23,7 @@ def setup(settings):
     lam = User.objects.create_user("lam", password="x")
     c = Client()
     c.force_login(lam)
-    html = c.post(reverse("videos:connect"), {"action": "new"}).content.decode()
+    html = c.post(reverse("videos:connect"), {"action": "new"}, follow=True).content.decode()
     key = re.search(r"lw_[A-Za-z0-9_-]+", html).group(0)
     assert AgentConnection.objects.filter(user=lam).exists()
     jobs = []

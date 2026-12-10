@@ -120,7 +120,7 @@ def test_rest_mirror_and_docs(client, lab):
 def test_connect_page_shows_the_mcp_command_with_a_new_key(client, lab):
     _, lam, _ = lab
     client.force_login(lam)
-    html = client.post("/videos/connect/", {"action": "new"}).content.decode()
+    html = client.post("/videos/connect/", {"action": "new"}, follow=True).content.decode()
     assert "claude mcp add --transport http --scope user weekly-research" in html and "Bearer lw_" in html
     assert "Copy prompt" in html and "/mcp/k/lw_" in html  # Claude Code prompt and Claude app connector URL
     import re
@@ -133,6 +133,38 @@ def test_connect_page_shows_the_mcp_command_with_a_new_key(client, lab):
                     content_type="application/json")
     assert r.status_code == 200 and "video-lab" in r.content.decode() and '"isError": false' in r.content.decode()
     assert client.post("/mcp/k/lw_wrong", "{}", content_type="application/json").status_code == 401
+
+
+def test_a_second_setup_or_a_reload_keeps_the_first_key_working(client, lab):
+    """Lâm's case: whoami worked, then the same key was refused after the page made another key."""
+    import re
+
+    _, lam, _ = lab
+    client.force_login(lam)
+    r = client.post("/videos/connect/", {"action": "new"})
+    assert r.status_code == 302  # shown after a redirect, so reloading can't post again
+    first = re.search(r"lw_[A-Za-z0-9_-]+", client.get(r["Location"]).content.decode()).group(0)
+    assert "lw_" not in client.get("/videos/connect/").content.decode()  # shown once only
+    second = re.search(r"lw_[A-Za-z0-9_-]+", client.post("/videos/connect/", {"action": "new"}, follow=True).content.decode()).group(0)
+    assert first != second
+    client.logout()
+    whoami = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "whoami", "arguments": {}}})
+    for key in (first, second, first):
+        assert client.post("/mcp", whoami, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {key}").status_code == 200
+    r = client.post("/api/v1/tools/get_week", json.dumps({"team": "video-lab"}), content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {first}")
+    assert r.status_code == 200
+    client.force_login(lam)
+    client.post("/videos/connect/", {"action": "disconnect"})
+    client.logout()
+    for key in (first, second):
+        assert client.post("/mcp", whoami, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {key}").status_code == 401
+
+
+def test_the_setup_prompt_checks_the_key_and_says_to_restart(client, lab):
+    _, lam, _ = lab
+    client.force_login(lam)
+    html = client.post("/videos/connect/", {"action": "new"}, follow=True).content.decode()
+    assert "/api/v1/tools/whoami" in html and "claude --continue" in html
 
 
 def test_every_read_tool_answers_with_real_data(client, lab):
