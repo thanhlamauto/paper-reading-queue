@@ -21,7 +21,7 @@ def _team(request, slug):
 @login_required
 def exp_list(request, slug):
     team = _team(request, slug)
-    exps = team.experiments.select_related("idea", "uploaded_by")
+    exps = team.experiments.select_related("idea__team", "uploaded_by")
     idea = request.GET.get("idea")
     who = request.GET.get("by")
     if idea and idea.isdigit():
@@ -37,7 +37,7 @@ def exp_list(request, slug):
 @login_required
 def exp_detail(request, slug, pk):
     team = _team(request, slug)
-    exp = get_object_or_404(Experiment.objects.select_related("idea", "uploaded_by"), team=team, pk=pk)
+    exp = get_object_or_404(Experiment.objects.select_related("idea__team", "uploaded_by"), team=team, pk=pk)
     charts = [(name, line_chart([(exp.name, pts)])) for name, pts in sorted(exp.curves.items())]
     others = team.experiments.exclude(pk=exp.pk)
     if exp.idea_id:

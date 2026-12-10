@@ -17,6 +17,13 @@ def home(request):
     return redirect("explore")
 
 
+def favicon(request):
+    """Browsers ask for /favicon.ico whatever the page says; send them the hashed icon once and for all."""
+    from django.templatetags.static import static
+
+    return redirect(static("favicon.svg"), permanent=True)
+
+
 def healthz(request):
     return HttpResponse("ok")
 
@@ -24,6 +31,7 @@ def healthz(request):
 urlpatterns = [
     path("", home, name="home"),
     path("healthz", healthz),
+    path("favicon.ico", favicon),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path("me/", include("accounts.urls")),

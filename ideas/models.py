@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from papers.models import Paper
-from teams.models import Team
+from teams.models import Team, WithTeam
 
 # new -> testing -> has_results; any of them -> dropped (and back to new to revive it)
 IDEA_STATUS = [
@@ -25,6 +25,7 @@ NEXT_STATUS = {
 
 class Idea(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="ideas")
+    objects = WithTeam()
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="ideas")
     title = models.CharField(max_length=200)
     hypothesis = models.TextField(help_text="What you expect to happen, and why")
