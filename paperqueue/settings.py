@@ -12,6 +12,7 @@ env = environ.Env(
     LLM_BACKEND=(str, "gemini"),
     GEMINI_API_KEY=(str, ""),
     GEMINI_MODEL=(str, "gemini-3.5-flash"),
+    GEMINI_FALLBACK_MODELS=(list, ["gemini-3.5-flash-lite"]),
     OLLAMA_URL=(str, "http://localhost:11434"),
     OLLAMA_MODEL=(str, "qwen2.5:7b"),
     FEED_BACKEND=(str, "seed"),
@@ -122,6 +123,7 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+WHITENOISE_MIMETYPES = {".mjs": "text/javascript"}  # PDF.js ships ES modules
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -214,13 +216,23 @@ BACKUP_KEEP = env.int("BACKUP_KEEP", default=8)
 
 # "Ask this paper" answers per reader per day; each answer is one paid model call.
 ASK_DAILY_LIMIT = env.int("ASK_DAILY_LIMIT", default=30)
+# Trending papers on Explore whose summary card is built each day (one model call each)
+EXPLORE_CARDS_PER_DAY = env.int("EXPLORE_CARDS_PER_DAY", default=5)
 
 # Error reports. Empty = off (laptops and tests). The free Sentry plan is enough for a class project.
 SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     import sentry_sdk
 
-    sentry_sdk.init(dsn=SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", default="production"),
+    def _drop_headers(event, hint):
+        # The paper chat sends the reader's own Anthropic key in a header: no request headers leave the site.
+        req = event.get("request") or {}
+        req.pop("headers", None)
+        if "/mcp/k/" in (req.get("url") or ""):  # the key is in the URL for Claude apps' connectors
+            req["url"] = req["url"].split("/mcp/k/")[0] + "/mcp/k/[key]"
+        return event
+
+    sentry_sdk.init(dsn=SENTRY_DSN, before_send=_drop_headers, environment=env("SENTRY_ENVIRONMENT", default="production"),
                     traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
                     # No emails, cookies or request bodies leave the site.
                     data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],
@@ -239,6 +251,7 @@ LOGGING = {
 LLM_BACKEND = env("LLM_BACKEND")
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODEL = env("GEMINI_MODEL")
+GEMINI_FALLBACK_MODELS = env("GEMINI_FALLBACK_MODELS")  # tried in order when the main model's daily quota runs out
 OLLAMA_URL = env("OLLAMA_URL")
 OLLAMA_MODEL = env("OLLAMA_MODEL")
 

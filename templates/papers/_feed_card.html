@@ -1,15 +1,18 @@
-{# One paper in a feed. Needs p (Paper); optional item (DailyItem, adds upvote and reasons), queued (set of arXiv ids). #}
+{% load papertext %}{# One paper in a feed. Needs p (Paper); optional item (DailyItem, adds upvote and reasons), queued (set of arXiv ids). #}
 {% url 'cards:card' p.arxiv_id as card_url %}
 <article class="pcard">
-  <h2 class="pcard-title"><a href="{% if item %}{% url 'daily:open' team.slug p.arxiv_id %}{% else %}{{ card_url }}{% endif %}">{{ p.title }}</a></h2>
+  <h2 class="pcard-title"><a href="{% if item %}{% url 'daily:open' team.slug p.arxiv_id %}{% else %}{{ card_url }}{% endif %}">{{ p.title|detex }}</a></h2>
   <p class="pcard-authors">
     {% for a in p.authors|slice:":3" %}<span class="author"><span class="initial" aria-hidden="true">{{ a|slice:":1" }}</span>{{ a }}</span>{% endfor %}
     {% if p.authors|length > 3 %}<span class="more-authors">+{{ p.authors|length|add:"-3" }}</span>{% endif %}
   </p>
-  <p class="pcard-tldr">{{ p.headline }}</p>
-  {% if item and item.reasons %}<p class="pcard-why">{% for r in item.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</p>{% endif %}
+  <p class="pcard-tldr">{% if not p.summary and p.trend.ai_summary %}{{ p.trend.ai_summary|detex }}{% else %}{{ p.headline|detex }}{% endif %}</p>
+  {% if item and item.reasons %}<p class="pcard-why">{% for r in item.reasons %}<span class="reason">{{ r }}</span>{% endfor %}</p>
+  {% elif p.trend %}<p class="pcard-why">{% for s in p.trend.sources %}<span class="reason">{% if forloop.first %}#{{ p.trend.rank }} on {% else %}Also on {% endif %}{{ s }}</span>{% endfor %}{% if p.trend.upvotes %}<span class="reason quiet">{{ p.trend.upvotes }} upvote{{ p.trend.upvotes|pluralize }}</span>{% endif %}{% if p.trend.github_url %}<a class="reason quiet" href="{{ p.trend.github_url }}" target="_blank" rel="noopener">Code</a>{% endif %}</p>{% endif %}
   {% if p.thumbnail %}
   <a class="pcard-thumb" href="{{ card_url }}" tabindex="-1" aria-hidden="true"><img src="{{ p.thumbnail.url }}" alt="" loading="lazy"></a>
+  {% elif p.trend.thumb_url %}
+  <a class="pcard-thumb" href="{{ card_url }}" tabindex="-1" aria-hidden="true"><img src="{{ p.trend.thumb_url }}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
   {% endif %}
   <footer class="pcard-foot">
     {% if item %}{% with votes=item.votes voted=item.voted %}{% include "daily/_vote.html" %}{% endwith %}{% endif %}

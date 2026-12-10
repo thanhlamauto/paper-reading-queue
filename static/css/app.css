@@ -285,3 +285,17 @@ td { font-variant-numeric: tabular-nums; }
   .topnav a { padding: 10px 0; }
   .interest-row { grid-template-columns: 1fr; }
 }
+
+
+/* connect your Claude */
+.connect-one .connect-status { margin: 0 0 14px; }
+.setup-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; margin-bottom: 14px; }
+.setup-tabs button { background: none; border: 0; color: var(--muted); font-weight: 600; padding: 6px 14px; border-radius: 999px; }
+.setup-tabs button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgb(23 32 51 / 0.12); }
+.connect-one .copy { position: relative; }
+.connect-one .copy pre { white-space: pre-wrap; word-break: break-all; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 14px 16px 52px; font: 13.5px/1.6 var(--mono); margin: 0 0 10px; color: var(--ink); }
+.connect-one .copy button { position: absolute; right: 10px; bottom: 20px; }
+.connect-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+details.more > summary { cursor: pointer; font-weight: 600; }
+details.more[open] > summary { margin-bottom: 10px; }

@@ -1,0 +1,9 @@
+{# Upvotes, save, share, discussion: the same buttons in both views. Needs paper, trend, queued, n_comments; full adds labels. #}
+{% if trend.upvotes %}<a class="act" href="https://huggingface.co/papers/{{ paper.arxiv_id }}" target="_blank" rel="noopener" title="Upvotes on Hugging Face">{% include "_icon.html" with name="up" %}<span>{{ trend.upvotes }}</span></a>{% endif %}
+{% if user.is_authenticated %}
+  {% if queued %}<a class="act on" href="{% url 'reading:list' %}" title="In your saved list">{% include "_icon.html" with name="saved" %}{% if full %}<span>Saved</span>{% endif %}</a>
+  {% else %}<form method="post" action="{% url 'papers:import' %}">{% csrf_token %}<input type="hidden" name="arxiv" value="{{ paper.arxiv_id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="act" title="Save to read later">{% include "_icon.html" with name="saved" %}{% if full %}<span>Save</span>{% endif %}</button></form>{% endif %}
+{% endif %}
+<button type="button" class="act" data-share="{{ request.build_absolute_uri }}" title="Copy a link to this paper">{% include "_icon.html" with name="share" %}<span class="share-done" hidden>Link copied</span></button>
+{% if team %}<a class="act" href="{% url 'cards:card' paper.arxiv_id %}#discussion" title="Team discussion">{% include "_icon.html" with name="comment" %}<span>{{ n_comments }}</span></a>{% endif %}

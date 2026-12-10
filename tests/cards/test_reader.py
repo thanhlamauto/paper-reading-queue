@@ -57,9 +57,9 @@ def test_overview_page_has_article_pdf_and_architecture(client, ready_paper):
     html = client.get(reverse("cards:card", args=[ready_paper.arxiv_id])).content.decode()
     assert "Why recurrence was the bottleneck" in html
     assert 'class="page-ref cite" data-page="1"' in html
-    assert 'id="pdf-frame"' in html
+    assert "/read/#page=1" in html  # a page citation opens the paper at that page
     assert "B x N x 512" in html
-    assert "Log in to ask" in html
+    assert "Slides for the meeting" in html
 
 
 def test_old_cards_without_overview_still_read_as_article(client, ready_paper):
@@ -180,7 +180,7 @@ def test_related_network_error_is_a_quiet_note(client, ready_paper, monkeypatch)
 
 
 def test_explore_lists_ready_papers_with_thumbnail(client, lam, ready_paper):
-    html = client.get(reverse("explore")).content.decode()
+    html = client.get(reverse("explore") + "?view=summarized").content.decode()
     assert ready_paper.title in html
     assert "thumbs/" in html
     assert "Save to read later" in html
@@ -188,3 +188,18 @@ def test_explore_lists_ready_papers_with_thumbnail(client, lam, ready_paper):
 
 def test_explore_empty_state(client):
     assert "Nothing to explore yet" in client.get(reverse("explore")).content.decode()
+
+
+def test_a_spent_daily_quota_says_so_instead_of_try_again(lam, ready_paper, monkeypatch):
+    from cards import answer
+    from llm.base import LLMQuotaExhausted
+
+    class Spent:
+        def complete_json(self, *a, **k):
+            raise LLMQuotaExhausted("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+
+    monkeypatch.setattr(answer, "get_llm", lambda: Spent())
+    q = Question.objects.create(user=lam, paper=ready_paper, text="Summarize", status="pending")
+    answer_question(q.pk)
+    q.refresh_from_db()
+    assert q.status == "failed" and q.error == answer.QUOTA_SPENT

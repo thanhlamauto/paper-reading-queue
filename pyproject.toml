@@ -18,6 +18,7 @@ dependencies = [
     "django-allauth[socialaccount]>=65",
     "django-storages[s3]>=1.14",
     "sentry-sdk>=2.20",
+    "anthropic>=2.19.0",
 ]
 
 [project.optional-dependencies]

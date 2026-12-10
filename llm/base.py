@@ -10,6 +10,10 @@ class LLMRateLimited(LLMError):
     """The provider asked us to slow down (HTTP 429)."""
 
 
+class LLMQuotaExhausted(LLMRateLimited):
+    """The day's quota is used up for every model we may use: retrying soon won't help."""
+
+
 class LLMService(Protocol):
     def complete_json(self, prompt: str, schema: dict, *, pdf_text: str | None = None) -> dict: ...
 

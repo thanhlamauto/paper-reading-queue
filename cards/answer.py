@@ -2,7 +2,7 @@
 
 import logging
 
-from llm.base import LLMError
+from llm.base import LLMError, LLMQuotaExhausted
 from llm.factory import get_llm
 from llm.retry import with_retry
 from papers import pdf_text
@@ -14,6 +14,8 @@ from .prompts import ANSWER_PROMPT, ANSWER_SCHEMA, page_marked_text
 log = logging.getLogger(__name__)
 
 RETRY_LATER = "The model could not answer just now. Try again in a minute."
+QUOTA_SPENT = ("The site's free AI quota for today is used up, so Quick answer is off until tomorrow. "
+               "Pick \"Open in Claude\" instead: it uses your own Claude plan.")
 
 
 def answer_question(question_id: int) -> None:
@@ -39,6 +41,10 @@ def answer_question(question_id: int) -> None:
     llm = get_llm()
     try:
         out = with_retry(lambda: llm.complete_json(prompt, ANSWER_SCHEMA, pdf_text=page_marked_text(pages)), schema=ANSWER_SCHEMA)
+    except LLMQuotaExhausted as exc:
+        log.warning("Answer skipped for %s, daily quota used up: %s", paper.arxiv_id, str(exc)[:200])
+        _fail(q, QUOTA_SPENT)
+        return
     except LLMError as exc:
         log.warning("Answer failed for %s: %s", paper.arxiv_id, exc)
         _fail(q, RETRY_LATER)

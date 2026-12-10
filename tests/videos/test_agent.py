@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 
@@ -32,8 +33,8 @@ def lam():
 
 def connect(client, user):
     client.force_login(user)
-    html = client.post(reverse("videos:connect"), {"action": "new"}).content.decode()
-    key = html.split("<code>")[1].split("</code>")[0]
+    html = client.post(reverse("videos:connect"), {"action": "new"}, follow=True).content.decode()
+    key = re.search(r"lw_[A-Za-z0-9_-]+", html).group(0)
     client.logout()
     return {"HTTP_AUTHORIZATION": f"Bearer {key}"}
 

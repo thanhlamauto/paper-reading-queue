@@ -20,12 +20,16 @@ def _base(request) -> str:
 
 
 def _agent_user(request):
-    given = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    # Claude apps' custom connectors take only a URL, so the key may also come in the path: /mcp/k/<key>
+    given = (request.resolver_match.kwargs.get("key") if request.resolver_match else "") or \
+        request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
     if not given:
         return None
     conn = AgentConnection.objects.select_related("user").filter(key_hash=AgentConnection.hash(given)).first()
     if conn is None:
-        return None
+        from .models import ChatKey
+
+        return ChatKey.user_for(given)
     AgentConnection.objects.filter(pk=conn.pk).update(last_seen_at=timezone.now())
     return conn.user
 
@@ -38,7 +42,7 @@ def _unauthorized(request):
 
 
 @csrf_exempt
-def mcp_endpoint(request):
+def mcp_endpoint(request, key: str = ""):
     if request.method == "GET":
         # No server-to-client stream; clients use POST only.
         return HttpResponse(status=405, headers={"Allow": "POST"})

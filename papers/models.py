@@ -33,6 +33,7 @@ class Paper(models.Model):
     page_count = models.PositiveIntegerField(default=0)
     card_status = models.CharField(max_length=10, choices=CARD_STATUS, default="none")
     card_error = models.TextField(blank=True)
+    card_started_at = models.DateTimeField(null=True, blank=True)  # when the current card build was queued
     # {"summary": [...], "motivation": [...], "analysis": [...]}, each item {"text", "source_page"}
     summary = models.JSONField(null=True, blank=True)
     # A picture of the paper's main figure, shown on the explore page.
@@ -102,3 +103,24 @@ class Metric(models.Model):
     higher_is_better = models.BooleanField(null=True)
     explanation = models.TextField()
     source_page = models.PositiveIntegerField()
+
+
+class Trending(models.Model):
+    """A paper the ML community is reading now, from Hugging Face daily papers and alphaXiv. Fills Explore."""
+
+    paper = models.OneToOneField(Paper, on_delete=models.CASCADE, related_name="trending")
+    first_seen = models.DateField()
+    last_seen = models.DateField(db_index=True)
+    rank = models.PositiveIntegerField(default=999, help_text="Best rank on the last day it was seen, from 1")
+    upvotes = models.PositiveIntegerField(default=0, help_text="Hugging Face upvotes")
+    sources = models.JSONField(default=list, blank=True)  # e.g. ["Hugging Face", "alphaXiv"]
+    ai_summary = models.TextField(blank=True)  # Hugging Face's one-line summary, shown until our card exists
+    thumb_url = models.URLField(max_length=300, blank=True)
+    github_url = models.URLField(max_length=300, blank=True)
+    keywords = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["-last_seen", "rank"]
+
+    def __str__(self) -> str:
+        return f"{self.last_seen} #{self.rank} {self.paper.arxiv_id}"

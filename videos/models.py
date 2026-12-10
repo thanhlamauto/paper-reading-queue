@@ -75,10 +75,17 @@ class AgentConnection(models.Model):
     authenticates with this key and makes the videos that reader asks for. Only a hash of the key is kept.
     """
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent")
+    # A reader may connect several Claudes (Claude Code, the Claude app, the video agent): each gets its own key,
+    # and making a new one leaves the others working. Disconnect removes them all.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agents")
     key_hash = models.CharField(max_length=64, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    MAX_PER_USER = 10
+
+    class Meta:
+        ordering = ["-created_at"]
 
     @staticmethod
     def hash(key: str) -> str:

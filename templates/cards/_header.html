@@ -1,7 +1,13 @@
-<div class="paper-head">
+{% load papertext %}<div class="paper-head">
   <div>
-    <h1>{{ paper.title }}</h1>
-    <p class="byline">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} and others{% endif %}{% if paper.published %}, {{ paper.published|date:"Y" }}{% endif %}. <a href="{{ paper.abs_url }}" target="_blank" rel="noopener">arXiv {{ paper.arxiv_id }}</a></p>
+    <h1>{{ paper.title|detex }}</h1>
+    <p class="byline">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} and others{% endif %}{% if paper.published %}, {{ paper.published|date:"M j, Y" }}{% endif %}</p>
+    <p class="paper-links">
+      <a class="pill" href="{% url 'cards:pdf' paper.arxiv_id %}" target="_blank" rel="noopener">PDF</a>
+      <a class="pill" href="{{ paper.abs_url }}" target="_blank" rel="noopener">arXiv {{ paper.arxiv_id }}</a>
+      {% if trend.github_url %}<a class="pill" href="{{ trend.github_url }}" target="_blank" rel="noopener">Code</a>{% endif %}
+      {% if trend and "Hugging Face" in trend.sources %}<a class="pill" href="https://huggingface.co/papers/{{ paper.arxiv_id }}" target="_blank" rel="noopener">Hugging Face{% if trend.upvotes %}, {{ trend.upvotes }} upvotes{% endif %}</a>{% endif %}
+    </p>
   </div>
   {% if item %}<div class="status-box" id="status-{{ item.pk }}">{% include "reading/_status.html" %}</div>{% endif %}
 </div>
@@ -11,8 +17,14 @@
   <a href="{% url 'videos:paper' paper.arxiv_id %}"{% if tab == 'video' %} aria-current="page"{% endif %}>Videos</a>
   {% if paper.card_status == "ready" %}<a href="{% url 'cards:slides' paper.arxiv_id %}">Slides</a>{% endif %}
 </nav>
-{% if paper.card_status == "pending" %}
-  <div class="notice busy" role="status">Reading the paper and building its card. This takes about a minute; refresh to see it.</div>
+{% if paper.card_status == "pending" and not stuck %}
+  <div class="notice busy" role="status" hx-get="{% url 'cards:status' paper.arxiv_id %}" hx-trigger="every 10s">Building the summary card. Read the abstract and PDF meanwhile; this page shows the card when it is done.</div>
+{% elif paper.card_status == "pending" and stuck %}
+  <div class="notice bad"><p>The summary card has been building for too long and probably stopped.</p>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Build it again</button></form>{% endif %}</div>
+{% elif paper.card_status == "none" and user.is_authenticated %}
+  <div class="notice"><p>This paper has no summary card yet.</p>
+  <form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Build the summary</button></form></div>
 {% elif paper.card_status == "failed" %}
   <div class="notice bad"><p>The card could not be built: {{ paper.card_error }}</p>
   {% if user.is_authenticated %}<form method="post" action="{% url 'cards:retry' paper.arxiv_id %}">{% csrf_token %}<button>Try again</button></form>{% endif %}</div>

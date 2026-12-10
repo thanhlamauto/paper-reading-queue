@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import F
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -24,7 +25,7 @@ def paper_videos(request, arxiv_id: str):
     from .models import AgentConnection
 
     byo = settings.VIDEO_BACKEND == "skill"
-    agent = AgentConnection.objects.filter(user=request.user).first() if byo and request.user.is_authenticated else None
+    agent = AgentConnection.objects.filter(user=request.user).order_by(F("last_seen_at").desc(nulls_last=True)).first() if byo and request.user.is_authenticated else None
     return render(request, "videos/paper.html", {"paper": paper, "modes": modes, "tab": "video", "item": item,
                                                  "statuses": QueueItem.STATUS, "byo": byo, "agent": agent})
 
@@ -66,18 +67,23 @@ def connect_claude(request):
 
     from .models import AgentConnection
 
-    conn = AgentConnection.objects.filter(user=request.user).first()
-    new_key = ""
     if request.method == "POST":
         if request.POST.get("action") == "disconnect":
             AgentConnection.objects.filter(user=request.user).delete()
-            messages.success(request, "Your Claude is disconnected. The old key no longer works.")
+            messages.success(request, "Your Claude is disconnected. Its keys no longer work.")
             return redirect("videos:connect")
         import secrets
 
-        new_key = "lw_" + secrets.token_urlsafe(32)
-        AgentConnection.objects.update_or_create(user=request.user, defaults={"key_hash": AgentConnection.hash(new_key), "last_seen_at": None})
-        conn = AgentConnection.objects.get(user=request.user)
+        key = "lw_" + secrets.token_urlsafe(32)
+        AgentConnection.objects.create(user=request.user, key_hash=AgentConnection.hash(key))
+        # Older keys keep working, so a second setup (or a second click) never cuts off a Claude already connected.
+        stale = AgentConnection.objects.filter(user=request.user).values_list("pk", flat=True)[AgentConnection.MAX_PER_USER:]
+        AgentConnection.objects.filter(pk__in=list(stale)).delete()
+        # Show the key once, after a redirect, so reloading the page can't make another.
+        request.session["new_agent_key"] = key
+        return redirect("videos:connect")
+    new_key = request.session.pop("new_agent_key", "")
+    conn = AgentConnection.objects.filter(user=request.user).order_by(F("last_seen_at").desc(nulls_last=True)).first()
     return render(request, "videos/connect.html", {
         "conn": conn, "new_key": new_key, "site": request.build_absolute_uri("/").rstrip("/"),
         "enabled": settings.VIDEO_BACKEND == "skill", "tools": TOOLS,
