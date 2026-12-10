@@ -46,7 +46,7 @@ def test_paper_view_has_reader_and_assistant(client, lam, paper):
     page = client.get(reverse("cards:read", args=[paper.arxiv_id])).content.decode()
     assert "pdf.worker.min.mjs" in page and reverse("cards:pdf", args=[paper.arxiv_id]) in page
     assert "Understand, challenge, or build on this paper" in page and "reproduction checklist" in page
-    assert 'value="app">Your Claude' in page and "Site assistant" in page and "js/reader.js" in page
+    assert '>Open in Claude (new tab)<' in page and '>Quick answer<' in page and 'class="mode-hint' in page and "js/reader.js" in page
     assert 'data-default="site"' in page and "Connect your Claude</a> in one step" in page
 
 

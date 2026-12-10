@@ -24,6 +24,8 @@
   function setMode(m) {
     mode = m;
     modeSelect.value = m;
+    const hint = form.querySelector('.mode-hint');
+    if (hint) hint.textContent = modeSelect.selectedOptions[0]?.dataset.hint || '';
     localStorage.setItem(MODE, m);
     showKeyForm(false);
     refresh();
@@ -131,8 +133,16 @@
     window.open('https://claude.ai/new?q=' + encodeURIComponent(prompt), '_blank', 'noopener');
     const note = document.createElement('div');
     note.className = 'msg note';
-    note.innerHTML = '<p></p><p class="small muted">Opened in Claude, which reads the paper through your connection. The prompt is also copied, to paste into Claude Code.</p>';
+    note.innerHTML = '<p></p><p class="small muted">Sent to claude.ai in a new tab; Claude answers there. The prompt is also copied, to paste into Claude Code instead.</p>';
     note.firstChild.textContent = text;
+    if (!root.dataset.connected) {
+      const warn = document.createElement('p');
+      warn.className = 'small';
+      warn.innerHTML = 'Claude can only open this paper once the Weekly Research connector is added. <a></a>';
+      warn.querySelector('a').href = root.dataset.connect;
+      warn.querySelector('a').textContent = 'Add it in one step';
+      note.appendChild(warn);
+    }
     logs.app.appendChild(note);
     refresh();
   }

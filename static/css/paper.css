@@ -126,6 +126,7 @@ form:has(> .act) { display: contents; }
 .composer-row { display: flex; align-items: center; gap: 10px; }
 .composer-row select { font: 600 13px var(--sans); border: 1px solid var(--rule); border-radius: 999px; padding: 5px 8px; background: var(--surface); color: var(--ink); }
 .composer-row .small { font-size: 13px; }
+.composer .mode-hint { margin: 6px 2px 0; font-size: 12px; line-height: 1.4; }
 .composer .send { margin-left: auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .composer .send .icon { width: 18px; height: 18px; }
 .quoted { margin: 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--paper); font-size: 13.5px; color: var(--muted);

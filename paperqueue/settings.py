@@ -12,6 +12,7 @@ env = environ.Env(
     LLM_BACKEND=(str, "gemini"),
     GEMINI_API_KEY=(str, ""),
     GEMINI_MODEL=(str, "gemini-3.5-flash"),
+    GEMINI_FALLBACK_MODELS=(list, ["gemini-3.5-flash-lite"]),
     OLLAMA_URL=(str, "http://localhost:11434"),
     OLLAMA_MODEL=(str, "qwen2.5:7b"),
     FEED_BACKEND=(str, "seed"),
@@ -250,6 +251,7 @@ LOGGING = {
 LLM_BACKEND = env("LLM_BACKEND")
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODEL = env("GEMINI_MODEL")
+GEMINI_FALLBACK_MODELS = env("GEMINI_FALLBACK_MODELS")  # tried in order when the main model's daily quota runs out
 OLLAMA_URL = env("OLLAMA_URL")
 OLLAMA_MODEL = env("OLLAMA_MODEL")
 

@@ -188,3 +188,18 @@ def test_explore_lists_ready_papers_with_thumbnail(client, lam, ready_paper):
 
 def test_explore_empty_state(client):
     assert "Nothing to explore yet" in client.get(reverse("explore")).content.decode()
+
+
+def test_a_spent_daily_quota_says_so_instead_of_try_again(lam, ready_paper, monkeypatch):
+    from cards import answer
+    from llm.base import LLMQuotaExhausted
+
+    class Spent:
+        def complete_json(self, *a, **k):
+            raise LLMQuotaExhausted("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+
+    monkeypatch.setattr(answer, "get_llm", lambda: Spent())
+    q = Question.objects.create(user=lam, paper=ready_paper, text="Summarize", status="pending")
+    answer_question(q.pk)
+    q.refresh_from_db()
+    assert q.status == "failed" and q.error == answer.QUOTA_SPENT

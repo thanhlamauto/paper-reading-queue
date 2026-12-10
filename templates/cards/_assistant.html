@@ -3,7 +3,8 @@
   <header><h2>Assistant</h2></header>
   {% if user.is_authenticated %}
   <div class="chat" data-url="{% url 'cards:chat' paper.arxiv_id %}" data-ask="{% url 'cards:ask' paper.arxiv_id %}" data-paper="{{ paper.arxiv_id }}"
-       data-title="{{ paper.title }}" data-default="{% if agent_connected %}app{% else %}site{% endif %}">
+       data-title="{{ paper.title }}" data-default="{% if agent_connected %}app{% else %}site{% endif %}"
+       data-connected="{% if agent_connected %}1{% endif %}" data-connect="{% url 'videos:connect' %}">
     <div class="chat-scroll">
       <div class="chat-start">
         <h3>Understand, challenge, or build on this paper</h3>
@@ -24,8 +25,8 @@
       <label for="anthropic-key"><strong>Connect your Claude</strong></label>
       <p class="small muted">Paste an Anthropic API key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. It stays in this browser and is sent only with your messages, which go to Anthropic on your account. Claude reads the PDF and can use this site's tools as you: look up your team's experiments, save papers, draft notes.</p>
       <input id="anthropic-key" name="key" type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-.*">
-      <div class="chat-key-actions"><button>Save key</button> <button type="button" class="link" data-act="cancel-key">Use the site assistant instead</button></div>
-      <p class="small muted">Simpler: <a href="{% url 'videos:connect' %}">connect your Claude</a> once and pick "Your Claude".</p>
+      <div class="chat-key-actions"><button>Save key</button> <button type="button" class="link" data-act="cancel-key">Use Quick answer instead</button></div>
+      <p class="small muted">Simpler: <a href="{% url 'videos:connect' %}">connect your Claude</a> once and pick "Open in Claude".</p>
     </form>
 
     <form class="composer">
@@ -33,13 +34,14 @@
       <textarea name="message" rows="2" maxlength="8000" required placeholder="Ask about this paper, or select text in the PDF to quote it" aria-label="Your message"></textarea>
       <div class="composer-row">
         <select name="mode" aria-label="Who answers">
-          <option value="app">Your Claude</option>
-          <option value="site">Site assistant</option>
-          <option value="claude">Claude with API key</option>
+          <option value="app" data-hint="Opens claude.ai in a new tab with this paper and your question filled in. Claude answers there through the Weekly Research connector, on your own Claude plan.">Open in Claude (new tab)</option>
+          <option value="site" data-hint="Quick answer right here from the paper's text, with links to the pages it used. Free, run by the site.">Quick answer</option>
+          <option value="claude" data-hint="Claude answers right here and can use the site's tools. Needs an Anthropic API key, billed to you.">Claude here (API key)</option>
         </select>
         <button type="button" class="link small" data-act="clear">New chat</button>
         <button class="send" title="Send">{% include "_icon.html" with name="send" %}</button>
       </div>
+      <p class="mode-hint small muted" aria-live="polite"></p>
     </form>
   </div>
   {% else %}
