@@ -100,7 +100,7 @@ def fake_client(seen):
         seen.update(params)
         return FakeStream(events, SimpleNamespace(stop_reason="end_turn"))
 
-    def make(api_key, **kw):
+    def make(api_key):
         seen["api_key"] = api_key
         return SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream)))
     return make
@@ -113,7 +113,7 @@ def post_chat(client, paper, messages, key="sk-ant-test"):
 
 def test_chat_streams_claude_with_the_pdf_and_site_tools_as_the_reader(client, lam, paper, monkeypatch):
     seen = {}
-    monkeypatch.setattr(chat_mod.anthropic, "Anthropic", fake_client(seen))
+    monkeypatch.setattr(chat_mod, "_client", fake_client(seen))
     r = post_chat(client, paper, [{"role": "user", "content": "What is new here?"}])
     events = [json.loads(line) for line in b"".join(r.streaming_content).decode().splitlines()]
     assert events == [{"t": "tool", "v": "get_paper"}, {"t": "text", "v": "It calibrates "},
@@ -154,3 +154,11 @@ def test_sweep_fails_builds_whose_worker_died(paper):
     paper.refresh_from_db()
     fresh.refresh_from_db()
     assert paper.card_status == "failed" and "Try again" in paper.card_error and fresh.card_status == "pending"
+
+
+def test_abstract_latex_shows_as_text():
+    from papers.templatetags.papertext import detex
+
+    assert detex(r"\textbf{E}xploration gives $\sim$2$\times$ speedup at 95\% and $O(n^{2})$") == \
+        "Exploration gives ~2× speedup at 95% and O(n^2)"
+    assert detex("plain text") == "plain text"

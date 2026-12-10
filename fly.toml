@@ -22,7 +22,7 @@ primary_region = "sin"
 
 [processes]
   # Threads, so a slow phone download or an HTMX poll does not hold a whole worker while other pages wait.
-  app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -k gthread -w 2 --threads 4 --timeout 120 --keep-alive 5"
+  app = "gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -k gthread -w 1 --threads 8 --max-requests 2000 --max-requests-jitter 200 --timeout 120 --keep-alive 5"
   worker = "python manage.py qcluster"
 
 [http_service]

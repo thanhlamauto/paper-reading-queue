@@ -28,4 +28,4 @@ COPY . .
 RUN SECRET_KEY=build-only python manage.py collectstatic --noinput -v0
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -k gthread -w 2 --threads 4 --timeout 120 --keep-alive 5"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn paperqueue.wsgi -b 0.0.0.0:8000 -k gthread -w 1 --threads 8 --max-requests 2000 --max-requests-jitter 200 --timeout 120 --keep-alive 5"]

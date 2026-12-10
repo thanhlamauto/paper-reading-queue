@@ -9,7 +9,6 @@ comment or look up the team's experiments for them.
 import json
 import logging
 
-import anthropic
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
@@ -78,8 +77,17 @@ def _request(paper: Paper, messages: list[dict], mcp_url: str, chat_key: str) ->
     }
 
 
-def _events(client: anthropic.Anthropic, params: dict):
+def _client(key: str):
+    # imported here: the SDK adds ~60 MB and a second to every web process that never chats
+    import anthropic
+
+    return anthropic.Anthropic(api_key=key, max_retries=1, timeout=300)
+
+
+def _events(client, params: dict):
     """Newline-delimited JSON for the browser: text deltas, the site tools Claude uses, then done or error."""
+    import anthropic
+
     def line(kind: str, value: str = "") -> str:
         return json.dumps({"t": kind, "v": value}) + "\n"
 
@@ -127,8 +135,7 @@ def chat(request, arxiv_id: str):
         return _bad("Send the conversation as alternating user and assistant messages, ending with yours.")
     mcp_url = request.build_absolute_uri(reverse("agent:mcp"))
     params = _request(paper, messages, mcp_url, ChatKey.mint(request.user))
-    client = anthropic.Anthropic(api_key=key, max_retries=1, timeout=300)
-    resp = StreamingHttpResponse(_events(client, params), content_type="application/x-ndjson")
+    resp = StreamingHttpResponse(_events(_client(key), params), content_type="application/x-ndjson")
     resp["Cache-Control"] = "no-store"
     resp["X-Accel-Buffering"] = "no"
     return resp

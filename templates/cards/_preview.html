@@ -1,8 +1,8 @@
-{# A paper without a finished card: what is known now, and the PDF to read straight away. #}
-{% if trend.ai_summary %}<p class="in-short">{{ trend.ai_summary }}</p>{% endif %}
+{% load papertext %}{# A paper without a finished card: what is known now, and the PDF to read straight away. #}
+{% if trend.ai_summary %}<p class="in-short">{{ trend.ai_summary|detex }}</p>{% endif %}
 <section class="abstract-block">
   <h2>Abstract</h2>
-  <p>{{ paper.abstract|default:"arXiv has no abstract for this paper." }}</p>
+  <p>{{ paper.abstract|detex|default:"arXiv has no abstract for this paper." }}</p>
   {% if trend.keywords %}<p class="kw">{% for k in trend.keywords %}<span>{{ k }}</span>{% endfor %}</p>{% endif %}
 </section>
 <section class="pdf-inline">

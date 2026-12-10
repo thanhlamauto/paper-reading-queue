@@ -1,6 +1,6 @@
-<div class="paper-head">
+{% load papertext %}<div class="paper-head">
   <div>
-    <h1>{{ paper.title }}</h1>
+    <h1>{{ paper.title|detex }}</h1>
     <p class="byline">{{ paper.authors|slice:":4"|join:", " }}{% if paper.authors|length > 4 %} and others{% endif %}{% if paper.published %}, {{ paper.published|date:"M j, Y" }}{% endif %}</p>
     <p class="paper-links">
       <a class="pill" href="{% url 'cards:pdf' paper.arxiv_id %}" target="_blank" rel="noopener">PDF</a>
